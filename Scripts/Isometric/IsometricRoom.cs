@@ -45,7 +45,7 @@ public partial class IsometricRoom : Node2D
 
     private void GenerateFloor()
     {
-        // Procedurally generate floor tiles since we are out of image quota
+        // Procedurally generate "Wood" floor tiles
         for (int x = 0; x < GridSize.X; x++)
         {
             for (int y = 0; y < GridSize.Y; y++)
@@ -61,17 +61,30 @@ public partial class IsometricRoom : Node2D
                 points[3] = center + new Vector2(-TileSize.X / 2, 0);
                 
                 tile.Polygon = points;
-                tile.Color = new Color(0.15f, 0.15f, 0.2f); // Dark blue-gray
                 
-                // Add a border to see the grid
+                // Wooden color variation (slightly random shades of brown)
+                float brightness = 0.8f + (float)(new Random().NextDouble() * 0.2);
+                tile.Color = new Color(0.45f * brightness, 0.32f * brightness, 0.22f * brightness); 
+                
+                // Wood Plank Lines
+                var plankLines = new Line2D();
+                plankLines.Width = 1.0f;
+                plankLines.DefaultColor = new Color(0.35f, 0.25f, 0.15f, 0.5f);
+                
+                // Add 2-3 vertical-ish lines to simulate planks
+                plankLines.AddPoint(points[0] + new Vector2(TileSize.X * -0.1f, TileSize.Y * 0.2f));
+                plankLines.AddPoint(points[2] + new Vector2(TileSize.X * -0.1f, TileSize.Y * -0.2f));
+                
+                // Border/Grid Line
                 var border = new Line2D();
                 border.Points = new Vector2[] { points[0], points[1], points[2], points[3], points[0] };
                 border.Width = 1.0f;
-                border.DefaultColor = new Color(0.3f, 0.3f, 0.4f);
+                border.DefaultColor = new Color(0.25f, 0.15f, 0.1f, 0.3f);
                 
                 AddChild(tile);
+                tile.AddChild(plankLines);
                 tile.AddChild(border);
-                tile.ZIndex = -1; // Floor is always behind items
+                tile.ZIndex = -1;
                 _floorTiles.Add(tile);
             }
         }
