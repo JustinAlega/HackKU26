@@ -108,7 +108,14 @@ public partial class GameState : Node
     {
         CurrentDay++;
         ClockTimeInHours = 8.0f;
-        Burnout = 0;
+        
+        Burnout = Mathf.Max(0, Burnout - 50.0f);
+        if (CurrentDay % 7 == 0)
+        {
+            Burnout = 0;
+            GD.Print("End of the week! Burnout completely reset to 0!");
+        }
+
         HasWorkedToday = false;
 
         EmitSignal(SignalName.TimeChanged, CurrentDay, ClockTimeInHours);
@@ -121,14 +128,13 @@ public partial class GameState : Node
     public bool CanTakeWorkShift(float durationInHours, float burnoutCost)
     {
         if (HasWorkedToday) return false;
-        if (Burnout + burnoutCost > 100.0f) return false;
         if (ClockTimeInHours + durationInHours > 25.0f) return false; // Must finish before 1 AM
         return true;
     }
 
     public bool CanTakeShift(float burnoutCost)
     {
-        return (Burnout + burnoutCost <= 100.0f);
+        return true;
     }
 
     /// <returns>False if already in a shift or burnout/daily limit blocks this action.</returns>
@@ -140,7 +146,7 @@ public partial class GameState : Node
         GD.Print($"Starting {durationInHours}h shift for ${reward} (Costs {burnoutCost} Burnout)");
 
         HasWorkedToday = true;
-        Burnout = Mathf.Clamp(Burnout + burnoutCost, 0f, 100f);
+        Burnout = Burnout + burnoutCost; // Allow it to exceed 100
         EmitSignal(SignalName.BurnoutChanged, Burnout);
 
         _pendingShiftReward = reward;

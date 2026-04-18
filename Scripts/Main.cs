@@ -26,7 +26,7 @@ public partial class Main : Node2D
 			_room.LoadFurnitureFromSave(load.Furniture);
 		}
 
-		_shopDrawer    = GetNode<ShopDrawer>("ShopDrawer");
+		_shopDrawer    = GetNode<ShopDrawer>("ShopCanvas/ShopDrawer");
 		_viewContainer = GetNode<CanvasLayer>("Views");
 		_workView      = GetNode<WorkView>("Views/WorkView");
 
