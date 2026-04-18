@@ -18,6 +18,7 @@ public partial class GameState : Node
     private float _fastForwardTarget = -1f;
     private long _pendingShiftReward = 0;
     private float _timeMultipler = 40.0f; // How fast time spins during a shift (hours per second)
+    public bool HasWorkedToday { get; set; } = false;
     
     // ─── Burnout Mechanics ──────────────────────────────────────────────────
     public float Burnout { get; set; } = 0.0f; // 0 to 100
@@ -26,6 +27,7 @@ public partial class GameState : Node
     [Signal] public delegate void TimeChangedEventHandler(int day, float timeInHours);
     [Signal] public delegate void ShiftCompletedEventHandler(long earnedCash);
     [Signal] public delegate void BurnoutChangedEventHandler(float burnout);
+    [Signal] public delegate void DayStartedEventHandler(int day);
     // ────────────────────────────────────────────────────────────────────────
     
     public string IssuerAddress { get; set; } = "rPYStZ2X8kixHAXeCoaf9QkS5xXT8ExfV1";
@@ -86,6 +88,38 @@ public partial class GameState : Node
 
             EmitSignal(SignalName.TimeChanged, CurrentDay, ClockTimeInHours);
         }
+        else
+        {
+            // Passive real-time progression (1 second = 1 minute)
+            // Cap at 1 AM. 8 AM = 8.0, 1 AM = 25.0
+            if (ClockTimeInHours < 25.0f)
+            {
+                ClockTimeInHours = Mathf.Min(ClockTimeInHours + (float)delta / 60.0f, 25.0f);
+                EmitSignal(SignalName.TimeChanged, CurrentDay, ClockTimeInHours);
+            }
+        }
+    }
+
+    public void EndDay()
+    {
+        CurrentDay++;
+        ClockTimeInHours = 8.0f;
+        Burnout = 0;
+        HasWorkedToday = false;
+
+        EmitSignal(SignalName.TimeChanged, CurrentDay, ClockTimeInHours);
+        EmitSignal(SignalName.BurnoutChanged, Burnout);
+        EmitSignal(SignalName.DayStarted, CurrentDay);
+
+        GD.Print($"Day Ended. Starting Day {CurrentDay} at 08:00 AM");
+    }
+
+    public bool CanTakeWorkShift(float durationInHours, float burnoutCost)
+    {
+        if (HasWorkedToday) return false;
+        if (Burnout + burnoutCost > 100.0f) return false;
+        if (ClockTimeInHours + durationInHours > 25.0f) return false; // Must finish before 1 AM
+        return true;
     }
 
     public bool CanTakeShift(float burnoutCost)
@@ -93,14 +127,15 @@ public partial class GameState : Node
         return (Burnout + burnoutCost <= 100.0f);
     }
 
-    /// <returns>False if already in a shift or burnout blocks this action.</returns>
+    /// <returns>False if already in a shift or burnout/daily limit blocks this action.</returns>
     public bool TryStartShift(float durationInHours, long reward, float burnoutCost)
     {
         if (_fastForwardTarget > 0) return false;
-        if (!CanTakeShift(burnoutCost)) return false;
+        if (!CanTakeWorkShift(durationInHours, burnoutCost)) return false;
 
         GD.Print($"Starting {durationInHours}h shift for ${reward} (Costs {burnoutCost} Burnout)");
 
+        HasWorkedToday = true;
         Burnout = Mathf.Clamp(Burnout + burnoutCost, 0f, 100f);
         EmitSignal(SignalName.BurnoutChanged, Burnout);
 

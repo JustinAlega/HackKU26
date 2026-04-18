@@ -59,3 +59,11 @@ custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 text = "📈 Market"
 theme_override_font_sizes/font_size = 16
+
+[node name="RestBtn" type="Button" parent="Container/Panel/HBox"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.843137, 0, 1)
+text = "💤 Rest"
+theme_override_font_sizes/font_size = 16
+

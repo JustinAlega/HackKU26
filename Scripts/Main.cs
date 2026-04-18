@@ -53,6 +53,12 @@ public partial class Main : Node2D
 			ToggleView("market");
 		};
 
+		GetNode<Button>("BottomMenu/Container/Panel/HBox/RestBtn").Pressed += () =>
+		{
+			GD.Print("Rest Button Clicked - Ending Day");
+			GameState.Instance.EndDay();
+		};
+
 		InitializeGame();
 
 		GetNode<MainHUD>("HUD").RefreshAll();

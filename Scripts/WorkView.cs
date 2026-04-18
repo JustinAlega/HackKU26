@@ -6,9 +6,6 @@ public partial class WorkView : Control
     private Button _halfDayBtn;
     private Button _fullDayBtn;
     private Button _overtimeBtn;
-    private Button _sleep4Btn;
-    private Button _sleep8Btn;
-    private Button _sleep12Btn;
     private Button _closeBtn;
     private ColorRect _workingOverlay;
     private Label _workingOverlayLabel;
@@ -17,13 +14,9 @@ public partial class WorkView : Control
     {
         Visible = false;
 
-        _halfDayBtn = GetNode<Button>("Panel/Margin/VBox/Grid/HalfDayBtn");
-        _fullDayBtn = GetNode<Button>("Panel/Margin/VBox/Grid/FullDayBtn");
-        _overtimeBtn = GetNode<Button>("Panel/Margin/VBox/Grid/OvertimeBtn");
-        
-        _sleep4Btn = GetNode<Button>("Panel/Margin/VBox/Grid/Sleep4Btn");
-        _sleep8Btn = GetNode<Button>("Panel/Margin/VBox/Grid/Sleep8Btn");
-        _sleep12Btn = GetNode<Button>("Panel/Margin/VBox/Grid/Sleep12Btn");
+        _halfDayBtn = GetNode<Button>("Panel/Margin/VBox/ShiftList/HalfDayBtn");
+        _fullDayBtn = GetNode<Button>("Panel/Margin/VBox/ShiftList/FullDayBtn");
+        _overtimeBtn = GetNode<Button>("Panel/Margin/VBox/ShiftList/OvertimeBtn");
         
         _closeBtn = GetNode<Button>("Panel/Margin/VBox/Header/CloseBtn");
         _workingOverlay = GetNode<ColorRect>("WorkingOverlay");
@@ -33,16 +26,13 @@ public partial class WorkView : Control
         _fullDayBtn.Pressed += () => StartShift(8f, 500, 50f);
         _overtimeBtn.Pressed += () => StartShift(12f, 1000, 80f);
         
-        _sleep4Btn.Pressed += () => StartShift(4f, 0, -25f, "SLEEPING...");
-        _sleep8Btn.Pressed += () => StartShift(8f, 0, -50f, "SLEEPING...");
-        _sleep12Btn.Pressed += () => StartShift(12f, 0, -80f, "SLEEPING...");
-        
         _closeBtn.Pressed += Close;
 
-        // Listen for shift completion to unlock UI
+        // Listen for shift completion or new day to refresh visibility
         if (GameState.Instance != null)
         {
             GameState.Instance.ShiftCompleted += OnShiftCompleted;
+            GameState.Instance.DayStarted += (day) => RefreshButtons();
         }
         else
         {
@@ -55,6 +45,7 @@ public partial class WorkView : Control
         if (GameState.Instance != null)
         {
             GameState.Instance.ShiftCompleted += OnShiftCompleted;
+            GameState.Instance.DayStarted += (day) => RefreshButtons();
         }
     }
 
@@ -62,17 +53,8 @@ public partial class WorkView : Control
     {
         Visible = true;
         _workingOverlay.Visible = false;
-        
-        bool canHalf = GameState.Instance.CanTakeShift(25f);
-        bool canFull = GameState.Instance.CanTakeShift(50f);
-        bool canOver = GameState.Instance.CanTakeShift(80f);
-
-        _halfDayBtn.Text = canHalf ? "Half Day (4 hrs)\n+25 Burn  | +$200" : "MAX BURNOUT";
-        _fullDayBtn.Text = canFull ? "Full Day (8 hrs)\n+50 Burn  | +$500" : "MAX BURNOUT";
-        _overtimeBtn.Text = canOver ? "Overtime (12 hrs)\n+80 Burn  | +$1000" : "MAX BURNOUT";
-        _halfDayBtn.Disabled = !canHalf;
-        _fullDayBtn.Disabled = !canFull;
-        _overtimeBtn.Disabled = !canOver;
+        GetNode<Control>("Panel").Visible = true;
+        RefreshButtons();
     }
 
     public void Close()
@@ -80,22 +62,72 @@ public partial class WorkView : Control
         Visible = false;
     }
 
-    private void StartShift(float hours, long basePay, float burnoutCost, string overlayMsg = "WORKING...")
+    private void RefreshButtons()
     {
+        bool hasWorked = GameState.Instance.HasWorkedToday;
+        float currentHour = GameState.Instance.ClockTimeInHours;
+
+        // Validation for each shift
+        UpdateShiftButton(_halfDayBtn, 4f, 25f, 200, hasWorked, currentHour);
+        UpdateShiftButton(_fullDayBtn, 8f, 50f, 500, hasWorked, currentHour); 
+        UpdateShiftButton(_overtimeBtn, 12f, 80f, 1000, hasWorked, currentHour);
+
+        // "Rest for the Day" is always available unless working
+        _endDayBtn.Disabled = false;
+    }
+
+    private void UpdateShiftButton(Button btn, float hrs, float burnout, long pay, bool hasWorked, float currentHour)
+    {
+        if (hasWorked)
+        {
+            btn.Disabled = true;
+            btn.Text = "SHIFT COMPLETE";
+            return;
+        }
+
+        bool tooLate = (currentHour + hrs > 25.0f);
+        bool tooBurned = (GameState.Instance.Burnout + burnout > 100.0f);
+
+        if (tooLate)
+        {
+            btn.Disabled = true;
+            btn.Text = "TOO LATE TO START";
+        }
+        else if (tooBurned)
+        {
+            btn.Disabled = true;
+            btn.Text = "MAX BURNOUT";
+        }
+        else
+        {
+            btn.Disabled = false;
+            btn.Text = $"{hrs} hr Shift  |  +${pay}";
+        }
+    }
+
+    private void StartShift(float hours, long basePay, float burnoutCost)
+    {
+        // Apply multipliers
         long finalPay = (long)(basePay * GameState.Instance.RewardMultiplier);
 
-        if (!GameState.Instance.TryStartShift(hours, finalPay, burnoutCost))
-            return;
-
-        _workingOverlayLabel.Text = overlayMsg;
+        _workingOverlayLabel.Text = "WORKING...";
         _workingOverlay.Visible = true;
-        GetNode<Control>("Panel").Visible = false;
+        GetNode<Control>("Panel").Visible = false; 
+        
+        // Use the new TryStartShift method
+        bool success = GameState.Instance.TryStartShift(hours, finalPay, burnoutCost);
+        if (!success)
+        {
+            _workingOverlay.Visible = false;
+            GetNode<Control>("Panel").Visible = true;
+            RefreshButtons();
+        }
     }
 
     private void OnShiftCompleted(long payout)
     {
-        // When shift is done, close the view
-        Close();
-        GetNode<Control>("Panel").Visible = true; // reset for next time
+        _workingOverlay.Visible = false;
+        GetNode<Control>("Panel").Visible = true; 
+        RefreshButtons();
     }
 }
