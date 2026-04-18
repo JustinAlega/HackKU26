@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Threading.Tasks;
 
 public partial class MarketView : Control
 {
@@ -8,8 +9,7 @@ public partial class MarketView : Control
     private Button _buyButton;
     private Button _sellButton;
     
-    private float _currentPrice = 0.50f; // $0.50 per XRP
-    private Random _random = new Random();
+    private float _currentRate = 0.50f; // $0.50 per CHD
 
     public override void _Ready()
     {
@@ -18,48 +18,65 @@ public partial class MarketView : Control
         _buyButton = GetNode<Button>("VBoxContainer/HBoxContainer/BuyButton");
         _sellButton = GetNode<Button>("VBoxContainer/HBoxContainer/SellButton");
 
-        _buyButton.Pressed += OnBuyPressed;
+        // One-way economy: Cash -> CHD conversion is disabled.
+        _buyButton.Disabled = true;
+        _buyButton.Text = "Buy (Disabled)";
+        
         _sellButton.Pressed += OnSellPressed;
 
-        // Simulate price movement
-        GetTree().CreateTimer(2.0f).Timeout += UpdatePrice;
-        UpdateUI();
+        // Start rate fetching loop
+        CallDeferred(nameof(StartRateUpdates));
     }
 
-    private void UpdatePrice()
+    private async void StartRateUpdates()
     {
-        float change = (float)(_random.NextDouble() * 0.1 - 0.05); // +/- 5 cents
-        _currentPrice = Math.Max(0.1f, _currentPrice + change);
-        _priceLabel.Text = $"Current Price: ${_currentPrice:F2} XRP/USD";
-        
-        UpdateUI();
-        GetTree().CreateTimer(2.0f).Timeout += UpdatePrice;
+        while (IsInsideTree())
+        {
+            await FetchRate();
+            await Task.Delay(5000); // Poll every 5 seconds
+        }
+    }
+
+    private async Task FetchRate()
+    {
+        if (XRPLManager.Instance != null)
+        {
+            _currentRate = await XRPLManager.Instance.Backend_GetConversionRate();
+            _priceLabel.Text = $"Current Rate: ${_currentRate:F2} USD/CHD";
+            UpdateUI();
+        }
     }
 
     private void UpdateUI()
     {
-        _holdingsLabel.Text = $"Holdings: {GameState.Instance.MockXRP:F2} Mock XRP";
-        _buyButton.Disabled = GameState.Instance.Cash < _currentPrice;
-        _sellButton.Disabled = GameState.Instance.MockXRP <= 0;
+        _holdingsLabel.Text = $"Holdings: {GameState.Instance.ChdBalance:F2} CHD";
+        _sellButton.Disabled = GameState.Instance.ChdBalance <= 0;
     }
 
-    private void OnBuyPressed()
+    private async void OnSellPressed()
     {
-        if (GameState.Instance.Cash >= _currentPrice)
+        // For simplicity, we convert 1 CHD at a time.
+        float amountToSell = 1.0f;
+        
+        if (GameState.Instance.ChdBalance >= amountToSell)
         {
-            GameState.Instance.AddCash(-(long)_currentPrice);
-            GameState.Instance.MockXRP += 1.0f;
-            UpdateUI();
-        }
-    }
-
-    private void OnSellPressed()
-    {
-        if (GameState.Instance.MockXRP >= 1.0f)
-        {
-            GameState.Instance.MockXRP -= 1.0f;
-            GameState.Instance.AddCash((long)_currentPrice);
+            _sellButton.Disabled = true; // prevent double clicks
+            _sellButton.Text = "Converting...";
+            
+            bool success = await XRPLManager.Instance.ExecuteChdToCashConversion(amountToSell);
+            
+            if (success)
+            {
+                GD.Print("Conversion successful.");
+            }
+            else
+            {
+                GD.PrintErr("Conversion failed.");
+            }
+            
+            _sellButton.Text = "Sell 1 CHD";
             UpdateUI();
         }
     }
 }
+

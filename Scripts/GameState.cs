@@ -9,7 +9,7 @@ public partial class GameState : Node
     [Export] public string PlayerName { get; set; } = "Junior Dev";
     [Export] public int Level { get; set; } = 1;
     [Export] public float RewardMultiplier { get; set; } = 1.0f;
-    [Export] public float MockXRP { get; set; } = 0.0f;
+    [Export] public float ChdBalance { get; set; } = 0.0f;
 
     // ─── Time & Shift Mechanics ─────────────────────────────────────────────
     public int CurrentDay { get; set; } = 1;

@@ -38,7 +38,7 @@ public partial class MainHUD : CanvasLayer
 
     private void UpdateOtherStats()
     {
-        _chdLabel.Text   = $"{GameState.Instance.MockXRP:N2} CHD";
+        _chdLabel.Text   = $"{GameState.Instance.ChdBalance:N2} CHD";
         _levelLabel.Text = $"LVL {GameState.Instance.Level}";
     }
 

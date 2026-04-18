@@ -68,7 +68,7 @@ public partial class IsometricItem : Sprite2D
     /// <summary>
     /// Set a single texture for all rotations (fallback / simple items).
     /// </summary>
-    public void SetTexture(Texture2D tex)
+    public new void SetTexture(Texture2D tex)
     {
         for (int i = 0; i < 4; i++) _rotationTextures[i] = tex;
         UpdateTexture();
