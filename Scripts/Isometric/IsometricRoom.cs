@@ -15,16 +15,36 @@ public partial class IsometricRoom : Node2D
     private Camera2D _camera;
     private bool _isDragging = false;
 
+    // --- Desk textures (all 4 rotations) ---
+    private Texture2D _deskTexNW;
+    private Texture2D _deskTexNE;
+    private Texture2D _deskTexSE;
+    private Texture2D _deskTexSW;
+
+    // --- Drag / placement preview ---
+    private IsometricItem _previewItem = null;
+    private string _pendingItemName = "";
+    private bool _isPlacingItem = false;
+
     public override void _Ready()
     {
         GD.Print("Isometric Room Initialized.");
         _camera = GetNode<Camera2D>("Camera2D");
         _occupiedCells = new bool[GridSize.X, GridSize.Y];
+
+        // Load available textures (using our pixel_desk.png as fallback for all directions)
+        _deskTexNW = GD.Load<Texture2D>("res://Sprites/pixel_desk.png");
+        _deskTexNE = _deskTexNW;
+        _deskTexSE = _deskTexNW;
+        _deskTexSW = _deskTexNW;
+
         GenerateFloor();
-        
+
         // Auto-spawn a starter desk
         GetTree().CreateTimer(0.1f).Timeout += () => SpawnItem("Desk", new Vector2I(4, 4));
     }
+
+    // ─── Input ───────────────────────────────────────────────────────────────
 
     public override void _UnhandledInput(InputEvent @event)
     {
@@ -32,16 +52,115 @@ public partial class IsometricRoom : Node2D
         {
             if (mouseBtn.ButtonIndex == MouseButton.Left)
             {
-                _isDragging = mouseBtn.Pressed;
+                if (mouseBtn.Pressed)
+                {
+                    if (_isPlacingItem && _previewItem != null)
+                    {
+                        // Try to place the item at the hovered grid cell
+                        Vector2 localPos = ToLocal(GetGlobalMousePosition());
+                        Vector2I gridPos = ScreenToGrid(localPos);
+                        TryPlacePreview(gridPos);
+                    }
+                    else
+                    {
+                        _isDragging = true;
+                    }
+                }
+                else
+                {
+                    _isDragging = false;
+                }
+            }
+            else if (mouseBtn.ButtonIndex == MouseButton.Right && mouseBtn.Pressed)
+            {
+                // Right-click: rotate the preview item 90° CW
+                if (_previewItem != null)
+                {
+                    _previewItem.Rotate90CW();
+                    UpdatePreviewPosition(ToLocal(GetGlobalMousePosition()));
+                }
             }
         }
-        else if (@event is InputEventMouseMotion mouseMotion && _isDragging)
+        else if (@event is InputEventMouseMotion mouseMotion)
         {
-            // Move the camera in the opposite direction of the drag
-            // Adjust for zoom level
-            _camera.Position -= mouseMotion.Relative * (1.0f / _camera.Zoom.X);
+            if (_isPlacingItem && _previewItem != null)
+            {
+                // Move the ghost preview with the mouse
+                Vector2 localPos = ToLocal(GetGlobalMousePosition());
+                UpdatePreviewPosition(localPos);
+            }
+            else if (_isDragging)
+            {
+                _camera.Position -= mouseMotion.Relative * (1.0f / _camera.Zoom.X);
+            }
         }
     }
+
+    // ─── Preview helpers ─────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Begin showing a placement ghost for the named item type.
+    /// Call this when the player picks up an item from the shop/UI.
+    /// </summary>
+    public void BeginPlacingItem(string itemName)
+    {
+        // Clean up any existing preview
+        _previewItem?.QueueFree();
+        _previewItem = null;
+
+        _pendingItemName = itemName;
+        _isPlacingItem = true;
+
+        _previewItem = CreateItem(itemName);
+        _previewItem.SetPreview(true, true);
+        AddChild(_previewItem);
+
+        UpdatePreviewPosition(ToLocal(GetGlobalMousePosition()));
+    }
+
+    /// <summary>
+    /// Cancel placement without placing.
+    /// </summary>
+    public void CancelPlacing()
+    {
+        _previewItem?.QueueFree();
+        _previewItem = null;
+        _isPlacingItem = false;
+        _pendingItemName = "";
+    }
+
+    private void UpdatePreviewPosition(Vector2 localMousePos)
+    {
+        if (_previewItem == null) return;
+
+        Vector2I gridPos = ScreenToGrid(localMousePos);
+        bool valid = CanPlaceItem(gridPos, _previewItem.GridSize);
+
+        _previewItem.Position = GridToScreen(gridPos);
+        _previewItem.ZIndex = (gridPos.X + gridPos.Y) * 10 + 1;
+        _previewItem.SetPreview(true, valid);
+    }
+
+    private void TryPlacePreview(Vector2I gridPos)
+    {
+        if (_previewItem == null) return;
+
+        if (!CanPlaceItem(gridPos, _previewItem.GridSize))
+            return;
+
+        // Detach preview and convert to a real placed item
+        _previewItem.SetPreview(false);
+        RemoveChild(_previewItem);
+
+        var placed = _previewItem;
+        _previewItem = null;
+        _isPlacingItem = false;
+        _pendingItemName = "";
+
+        PlaceItem(placed, gridPos);
+    }
+
+    // ─── Floor ────────────────────────────────────────────────────────────────
 
     private void GenerateFloor()
     {
@@ -90,10 +209,16 @@ public partial class IsometricRoom : Node2D
         }
     }
 
+    // ─── Edit mode ───────────────────────────────────────────────────────────
+
     public void ToggleEditMode()
     {
         IsEditMode = !IsEditMode;
         GD.Print($"Edit Mode: {IsEditMode}");
+
+        if (!IsEditMode)
+            CancelPlacing();
+
         UpdateFloorColors();
     }
 
@@ -105,21 +230,22 @@ public partial class IsometricRoom : Node2D
             {
                 int index = x * GridSize.Y + y;
                 var tile = _floorTiles[index];
-                
+
                 if (IsEditMode)
                 {
-                    if (_occupiedCells[x, y])
-                        tile.Color = new Color(0.4f, 0.15f, 0.15f); // Reddish for occupied
-                    else
-                        tile.Color = new Color(0.25f, 0.25f, 0.4f); // Highlight for free
+                    tile.Color = _occupiedCells[x, y]
+                        ? new Color(0.4f, 0.15f, 0.15f)   // red = occupied
+                        : new Color(0.25f, 0.25f, 0.4f);  // blue = free
                 }
                 else
                 {
-                    tile.Color = new Color(0.15f, 0.15f, 0.2f); // Normal
+                    tile.Color = new Color(0.15f, 0.15f, 0.2f);
                 }
             }
         }
     }
+
+    // ─── Grid math ───────────────────────────────────────────────────────────
 
     public Vector2 GridToScreen(Vector2I gridPos)
     {
@@ -135,63 +261,63 @@ public partial class IsometricRoom : Node2D
         return new Vector2I(Mathf.RoundToInt(x), Mathf.RoundToInt(y));
     }
 
+    // ─── Item creation & placement ───────────────────────────────────────────
+
+    /// <summary>
+    /// Build an IsometricItem for the given type with all textures loaded.
+    /// </summary>
+    private IsometricItem CreateItem(string itemName)
+    {
+        var item = new IsometricItem();
+        item.ItemName = itemName;
+
+        if (itemName == "Desk")
+        {
+            item.BaseGridSize = new Vector2I(1, 2); // long side along Y axis in NW orientation
+            item.SetRotationTextures(_deskTexNW, _deskTexNE, _deskTexSE, _deskTexSW);
+        }
+
+        return item;
+    }
+
     public bool PlaceItem(IsometricItem item, Vector2I gridPos)
     {
         if (!CanPlaceItem(gridPos, item.GridSize))
             return false;
 
-        // Mark cells as occupied
         for (int x = 0; x < item.GridSize.X; x++)
-        {
             for (int y = 0; y < item.GridSize.Y; y++)
-            {
                 _occupiedCells[gridPos.X + x, gridPos.Y + y] = true;
-            }
-        }
 
         AddChild(item);
         item.Position = GridToScreen(gridPos);
-        item.ZIndex = (gridPos.X + gridPos.Y) * 10; // Better depth spacing
+        item.ZIndex = (gridPos.X + gridPos.Y) * 10;
         _placedItems[gridPos] = item;
-        
-        UpdateFloorColors(); // Update the visual grid
+
+        UpdateFloorColors();
         item.PlayBounce();
         return true;
     }
 
     public bool CanPlaceItem(Vector2I pos, Vector2I size)
     {
-        // Check bounds
         if (pos.X < 0 || pos.Y < 0 || pos.X + size.X > GridSize.X || pos.Y + size.Y > GridSize.Y)
             return false;
 
-        // Check if all required cells are free
         for (int x = 0; x < size.X; x++)
-        {
             for (int y = 0; y < size.Y; y++)
-            {
                 if (_occupiedCells[pos.X + x, pos.Y + y])
                     return false;
-            }
-        }
 
         return true;
     }
 
     public void SpawnItem(string itemName, Vector2I gridPos)
     {
-        var item = new IsometricItem();
-        item.ItemName = itemName;
-        
-        if (itemName == "Desk")
-        {
-            item.SetTexture(GD.Load<Texture2D>("res://Sprites/pixel_desk.png"));
-            item.GridSize = new Vector2I(1, 2); // Desks are wide
-        }
-        
+        var item = CreateItem(itemName);
+
         if (!PlaceItem(item, gridPos))
-        {
             item.QueueFree();
-        }
     }
 }
+

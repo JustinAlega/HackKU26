@@ -10,10 +10,6 @@ public partial class Main : Node2D
 	private Control _workView;
 	private Control _shopDrawer;
 	private IsometricRoom _room;
-	
-	private IsometricItem _placementPreview = null;
-    private bool _isPlacing = false;
-    private double _placementTime = 0;
 
 	public override void _Ready()
 	{
@@ -46,8 +42,12 @@ public partial class Main : Node2D
 			ToggleView("market");
 		};
 
-		// Connect Shop items (Passing dimensions: Desk is 2x1)
-		GetNode<Button>("ShopDrawer/Panel/VBox/ScrollContainer/ItemList/SampleItem").Pressed += () => StartPlacement("Desk", new Vector2I(2, 1));
+		// Connect Shop items (New unified system)
+		GetNode<Button>("ShopDrawer/Panel/VBox/ScrollContainer/ItemList/SampleItem").Pressed += () => 
+		{
+			_room.BeginPlacingItem("Desk");
+			ToggleShop(); // Close shop to see the grid
+		};
 
 		// Listen for game state changes
 		GameState.Instance.CashChanged += (amount) => UpdateUI();
@@ -102,53 +102,4 @@ public partial class Main : Node2D
 	{
 		_room.SpawnItem(itemName, new Vector2I(4, 4));
 	}
-
-    private void StartPlacement(string itemName, Vector2I size)
-    {
-        if (_isPlacing) return;
-
-        GD.Print($"Starting placement for {itemName}");
-        _placementPreview = new IsometricItem();
-        _placementPreview.ItemName = itemName;
-        _placementPreview.GridSize = size;
-        
-        // Load correct texture
-        if (itemName == "Desk")
-            _placementPreview.SetTexture(GD.Load<Texture2D>("res://Sprites/pixel_desk.png"));
-
-        _room.AddChild(_placementPreview);
-        _placementPreview.SetPreview(true);
-        _isPlacing = true;
-        _placementTime = 0; // Reset timer
-        ToggleShop(); // Close shop to see the grid
-    }
-
-    public override void _Process(double delta)
-    {
-        if (_isPlacing && _placementPreview != null)
-        {
-            Vector2 mousePos = _room.ToLocal(GetGlobalMousePosition());
-            Vector2I gridPos = _room.ScreenToGrid(mousePos);
-            
-            _placementPreview.Position = _room.GridToScreen(gridPos);
-            
-            bool canPlace = _room.CanPlaceItem(gridPos, _placementPreview.GridSize);
-            _placementPreview.SetPreview(true, canPlace);
-
-            _placementTime += delta;
-
-            // Only allow dropping after a small delay (0.2s) to prevent the shop-click from counting
-            if (_placementTime > 0.2 && Input.IsMouseButtonPressed(MouseButton.Left))
-            {
-                if (canPlace)
-                {
-                    _room.RemoveChild(_placementPreview);
-                    _room.PlaceItem(_placementPreview, gridPos);
-                    _placementPreview.SetPreview(false);
-                    _placementPreview = null;
-                    _isPlacing = false;
-                }
-            }
-        }
-    }
 }
