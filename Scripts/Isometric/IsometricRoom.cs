@@ -172,8 +172,8 @@ public partial class IsometricRoom : Node2D
         
         if (itemName == "Desk")
         {
-            item.Texture = GD.Load<Texture2D>("res://Assets/Isometric/isometric_pixel_desk.png");
-            item.GridSize = new Vector2I(2, 1); // Desks are wide
+            item.SetTexture(GD.Load<Texture2D>("res://Sprites/pixel_desk.png"));
+            item.GridSize = new Vector2I(1, 2); // Desks are wide
         }
         
         if (!PlaceItem(item, gridPos))

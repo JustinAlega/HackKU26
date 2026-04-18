@@ -11,6 +11,23 @@ public partial class IsometricItem : Sprite2D
 
     public override void _Ready()
     {
+        Centered = false;
+        UpdateOffset();
+    }
+
+    private void UpdateOffset()
+    {
+        if (Texture != null)
+        {
+            // Center horizontal, align bottom to grid
+            Offset = new Vector2(-Texture.GetSize().X / 2, -Texture.GetSize().Y + 16);
+        }
+    }
+
+    public void SetTexture(Texture2D tex)
+    {
+        Texture = tex;
+        UpdateOffset();
     }
 
     public void PlayBounce()

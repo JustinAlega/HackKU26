@@ -2,12 +2,12 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cy3qj5bk7gmav"
+uid="uid://c10ae7w0figtx"
 valid=false
 
 [deps]
 
-source_file="res://Assets/Isometric/isometric_pixel_desk.png"
+source_file="res://Sprites/pixel_desk.png"
 
 [params]
 

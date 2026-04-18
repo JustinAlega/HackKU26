@@ -114,7 +114,7 @@ public partial class Main : Node2D
         
         // Load correct texture
         if (itemName == "Desk")
-            _placementPreview.Texture = GD.Load<Texture2D>("res://Assets/Isometric/isometric_pixel_desk.png");
+            _placementPreview.SetTexture(GD.Load<Texture2D>("res://Sprites/pixel_desk.png"));
 
         _room.AddChild(_placementPreview);
         _placementPreview.SetPreview(true);
