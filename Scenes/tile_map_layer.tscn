@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" uid="uid://b8b1axminm3d2" path="res://Sprites/Isometric/wallHalf_NW.png" id="4_p1nli"]
 [ext_resource type="Texture2D" uid="uid://bxx2hg8m77rd0" path="res://Sprites/Isometric/wallHalf_SE.png" id="5_lpbv4"]
 [ext_resource type="Texture2D" uid="uid://tx0kh6lcdxr1" path="res://Sprites/Isometric/wall_NW.png" id="6_bsuvp"]
+[ext_resource type="Texture2D" uid="uid://cyed5fykit8pv" path="res://Sprites/Isometric/wall_NE.png" id="7_bsuvp"]
+[ext_resource type="Texture2D" uid="uid://kfqkidj717yr" path="res://Sprites/Isometric/wall_SW.png" id="7_u5ca1"]
+[ext_resource type="Texture2D" uid="uid://bm7xxxuqo0fsa" path="res://Sprites/Isometric/wallWindow_NE.png" id="8_p5ima"]
+[ext_resource type="Texture2D" uid="uid://ddlxa636c804s" path="res://Sprites/Isometric/wallWindow_SW.png" id="10_yehf8"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_8cujs"]
 texture = ExtResource("1_qbaa6")
@@ -120,6 +124,42 @@ sources/1 = SubResource("TileSetAtlasSource_6cgyq")
 sources/2 = SubResource("TileSetAtlasSource_a5obw")
 sources/3 = SubResource("TileSetAtlasSource_cwa1k")
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vh02k"]
+texture = ExtResource("7_u5ca1")
+texture_region_size = Vector2i(109, 212)
+0:0/0 = 0
+0:1/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_pbh26"]
+texture = ExtResource("7_bsuvp")
+texture_region_size = Vector2i(109, 212)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ad2yu"]
+texture = ExtResource("8_p5ima")
+texture_region_size = Vector2i(109, 212)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lbmh7"]
+texture = ExtResource("10_yehf8")
+texture_region_size = Vector2i(109, 212)
+0:0/0 = 0
+0:1/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_ad2yu"]
+tile_shape = 1
+tile_layout = 4
+tile_size = Vector2i(104, 71)
+sources/1 = SubResource("TileSetAtlasSource_pbh26")
+sources/2 = SubResource("TileSetAtlasSource_ad2yu")
+sources/0 = SubResource("TileSetAtlasSource_vh02k")
+sources/3 = SubResource("TileSetAtlasSource_lbmh7")
+
+[sub_resource type="TileSet" id="TileSet_lbmh7"]
+tile_shape = 1
+tile_layout = 4
+tile_size = Vector2i(104, 71)
+
 [node name="FloorLayer" type="TileMapLayer" unique_id=2129826648]
 z_index = -1
 y_sort_enabled = true
@@ -130,8 +170,17 @@ tile_set = SubResource("TileSet_tto40")
 z_index = 1
 tile_set = SubResource("TileSet_p1nli")
 
-[node name="Wall Layer" type="TileMapLayer" parent="." unique_id=826296342]
+[node name="Chud Wall Layer" type="TileMapLayer" parent="." unique_id=826296342]
 y_sort_enabled = true
 tile_map_data = PackedByteArray("AAAKAPb/AwAAAAAAAAAKAPj/AwAAAAAAAAAKAPn/AwAAAAAAAAAKAPr/AwAAAAAAAAAKAPv/AwAAAAAAAAAKAPz/AwAAAAAAAAAKAP3/AwAAAAAAAAAKAP7/AwAAAAAAAAAKAAIAAwAAAAAAAAAKAAAAAwAAAAAAAAAKAAQAAwAAAAAAAAAKAAYAAwAAAAAAAAD5//X/AAAAAAAAAAD7//X/AAAAAAAAAAAJAPX/AAAAAAAAAAAHAPX/AAAAAAAAAAAFAPX/AAAAAAAAAAADAPX/AAAAAAAAAAAEAPX/AAAAAAAAAAABAPX/AAAAAAAAAAD///X/AAAAAAAAAAD9//X/AAAAAAAAAAALAPP/AAAAAAAAAAAJAPP/AAAAAAAAAAAHAPP/AAAAAAAAAAAFAPP/AAAAAAAAAAADAPP/AAAAAAAAAAABAPP/AAAAAAAAAAD///P/AAAAAAAAAAD9//P/AAAAAAAAAAD7//P/AAAAAAAAAAD9//H/AAAAAAAAAAD///H/AAAAAAAAAAABAPH/AAAAAAAAAAADAPH/AAAAAAAAAAAFAPH/AAAAAAAAAAAHAPH/AAAAAAAAAAAJAPH/AAAAAAAAAAALAPH/AAAAAAAAAAANAPH/AAAAAAAAAAAMAPT/AwAAAAAAAAAOAPL/AwAAAAAAAAAMAPb/AwAAAAAAAAAOAPT/AwAAAAAAAAAMAPj/AwAAAAAAAAAOAPb/AwAAAAAAAAAMAPr/AwAAAAAAAAAOAPj/AwAAAAAAAAAMAPz/AwAAAAAAAAAOAPr/AwAAAAAAAAAMAP7/AwAAAAAAAAAOAPz/AwAAAAAAAAAMAAAAAwAAAAAAAAAMAAIAAwAAAAAAAAAOAAAAAwAAAAAAAAAOAP7/AwAAAAAAAAAMAAQAAwAAAAAAAAAOAAIAAwAAAAAAAAA=")
 tile_set = SubResource("TileSet_vh02k")
 physics_quadrant_size = 15
+
+[node name="Mid-Chad Wall Layer" type="TileMapLayer" parent="." unique_id=543447524]
+visible = false
+tile_map_data = PackedByteArray("AAD5//X/AQAAAAAAAAD7//X/AQAAAAAAAAD9//X/AQAAAAAAAAD///X/AQAAAAAAAAABAPX/AQAAAAAAAAADAPX/AQAAAAAAAAAFAPX/AQAAAAAAAAAHAPX/AQAAAAAAAAAJAPX/AQAAAAAAAAALAPP/AQAAAAAAAAD///P/AQAAAAAAAAD7//P/AQAAAAAAAAD9//H/AQAAAAAAAAD///H/AQAAAAAAAAABAPH/AQAAAAAAAAADAPH/AQAAAAAAAAAFAPH/AQAAAAAAAAAHAPH/AQAAAAAAAAAJAPH/AQAAAAAAAAALAPH/AQAAAAAAAAANAPH/AQAAAAAAAAAJAPP/AgAAAAAAAAD9//P/AgAAAAAAAAABAPP/AQAAAAAAAAAHAPP/AQAAAAAAAAAFAPP/AQAAAAAAAAADAPP/AgAAAAAAAAAKAPb/AAAAAAAAAAAKAPj/AAAAAAAAAAAKAPr/AAAAAAAAAAAKAPz/AAAAAAAAAAAKAP7/AAAAAAAAAAAKAAAAAAAAAAAAAAAKAAIAAAAAAAAAAAAKAAQAAAAAAAAAAAAKAAYAAAAAAAAAAAAMAAQAAAAAAAAAAAAOAAIAAAAAAAAAAAAOAAAAAAAAAAAAAAAOAP7/AAAAAAAAAAAOAPz/AAAAAAAAAAAOAPr/AAAAAAAAAAAOAPj/AAAAAAAAAAAOAPb/AAAAAAAAAAAOAPT/AAAAAAAAAAAOAPL/AAAAAAAAAAAMAPT/AAAAAAAAAAAMAPj/AAAAAAAAAAAMAPr/AAAAAAAAAAAMAP7/AAAAAAAAAAAMAAAAAAAAAAAAAAAMAAIAAwAAAAAAAAAMAPz/AwAAAAAAAAAMAPb/AwAAAAAAAAA=")
+tile_set = SubResource("TileSet_ad2yu")
+
+[node name="Chad Wall Layer" type="TileMapLayer" parent="." unique_id=1632822367]
+visible = false
+tile_set = SubResource("TileSet_lbmh7")

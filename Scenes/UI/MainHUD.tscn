@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3 uid="uid://mainhud"]
 
 [ext_resource type="Script" uid="uid://bg2ouqbpiokyt" path="res://Scripts/UI/MainHUD.cs" id="1_mainhud"]
-[ext_resource type="Texture2D" uid="uid://8igk4dmjgrnp" path="res://Sprites/level1chud.png" id="1_portrait"]
+[ext_resource type="Texture2D" uid="uid://djmvw28kqtxk4" path="res://Sprites/level1chud.png" id="1_portrait"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
 bg_color = Color(0.15, 0.15, 0.15, 1)

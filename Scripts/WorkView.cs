@@ -35,7 +35,7 @@ public partial class WorkView : Control
         if (GameState.Instance != null)
         {
             GameState.Instance.ShiftCompleted += OnShiftCompleted;
-            GameState.Instance.DayStarted += (day) => RefreshButtons();
+            GameState.Instance.DayStarted += OnDayStarted;
         }
         else
         {
@@ -48,7 +48,21 @@ public partial class WorkView : Control
         if (GameState.Instance != null)
         {
             GameState.Instance.ShiftCompleted += OnShiftCompleted;
-            GameState.Instance.DayStarted += (day) => RefreshButtons();
+            GameState.Instance.DayStarted += OnDayStarted;
+        }
+    }
+
+    private void OnDayStarted(int day)
+    {
+        RefreshButtons();
+    }
+
+    public override void _ExitTree()
+    {
+        if (GameState.Instance != null)
+        {
+            GameState.Instance.ShiftCompleted -= OnShiftCompleted;
+            GameState.Instance.DayStarted -= OnDayStarted;
         }
     }
 

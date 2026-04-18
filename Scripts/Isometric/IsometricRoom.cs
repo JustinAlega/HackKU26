@@ -98,6 +98,39 @@ public partial class IsometricRoom : Node2D
 
         // ── Auto-zoom and center camera to fit the floor on screen ────────────
         FitCameraToFloor();
+
+        if (GameState.Instance != null)
+        {
+            GameState.Instance.HomeLevelChanged += OnHomeLevelChanged;
+            UpdateWallLayers();
+        }
+    }
+
+    private void OnHomeLevelChanged(int level)
+    {
+        UpdateWallLayers();
+    }
+
+    public override void _ExitTree()
+    {
+        if (GameState.Instance != null)
+        {
+            GameState.Instance.HomeLevelChanged -= OnHomeLevelChanged;
+        }
+    }
+
+    private void UpdateWallLayers()
+    {
+        if (_floorLayer == null || GameState.Instance == null) return;
+
+        var chudWall = _floorLayer.GetNodeOrNull<TileMapLayer>("Chud Wall Layer");
+        var midChadWall = _floorLayer.GetNodeOrNull<TileMapLayer>("Mid-Chad Wall Layer");
+        var chadWall = _floorLayer.GetNodeOrNull<TileMapLayer>("Chad Wall Layer");
+
+        int level = GameState.Instance.HomeLevel;
+        if (chudWall != null) chudWall.Visible = (level == 1);
+        if (midChadWall != null) midChadWall.Visible = (level == 2);
+        if (chadWall != null) chadWall.Visible = (level == 3);
     }
 
     // ─── Node discovery ────────────────────────────────────────────────────────
