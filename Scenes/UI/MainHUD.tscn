@@ -6,63 +6,69 @@
 layout_mode = 3
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 80.0
+offset_bottom = 42.0
 grow_horizontal = 2
+
+[node name="BgStrip" type="ColorRect" parent="Header"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.06, 0.06, 0.1, 0.82)
 
 [node name="PillContainer" type="HBoxContainer" parent="Header"]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = -20.0
-offset_right = 300.0
-offset_bottom = 20.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="CashPill" type="PanelContainer" parent="Header/PillContainer"]
-custom_minimum_size = Vector2(180, 40)
+custom_minimum_size = Vector2(110, 30)
 layout_mode = 2
 
 [node name="HBox" type="HBoxContainer" parent="Header/PillContainer/CashPill"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 4
 alignment = 1
 
 [node name="Icon" type="Label" parent="Header/PillContainer/CashPill/HBox"]
 layout_mode = 2
 text = "💰"
+theme_override_font_sizes/font_size = 13
 
 [node name="Amount" type="Label" parent="Header/PillContainer/CashPill/HBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 13
 text = "$1,000"
 
 [node name="CHDPill" type="PanelContainer" parent="Header/PillContainer"]
-custom_minimum_size = Vector2(180, 40)
+custom_minimum_size = Vector2(120, 30)
 layout_mode = 2
 
 [node name="HBox" type="HBoxContainer" parent="Header/PillContainer/CHDPill"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 4
 alignment = 1
 
 [node name="Icon" type="Label" parent="Header/PillContainer/CHDPill/HBox"]
 layout_mode = 2
 text = "💎"
+theme_override_font_sizes/font_size = 13
 
 [node name="Amount" type="Label" parent="Header/PillContainer/CHDPill/HBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 13
 text = "0 CHD"
 
 [node name="LevelPill" type="PanelContainer" parent="Header/PillContainer"]
-custom_minimum_size = Vector2(120, 40)
+custom_minimum_size = Vector2(72, 30)
 layout_mode = 2
 
 [node name="HBox" type="HBoxContainer" parent="Header/PillContainer/LevelPill"]
@@ -71,4 +77,5 @@ alignment = 1
 
 [node name="Label" type="Label" parent="Header/PillContainer/LevelPill/HBox"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 13
 text = "LVL 1"

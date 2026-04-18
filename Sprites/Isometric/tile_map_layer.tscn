@@ -1,0 +1,19 @@
+[gd_scene format=4 uid="uid://b3pilndn13tah"]
+
+[ext_resource type="Texture2D" uid="uid://bcvmf7vy2rky7" path="res://floorFull_SE.png" id="1_0ugm7"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_qih2i"]
+texture = ExtResource("1_0ugm7")
+texture_region_size = Vector2i(208, 152)
+0:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_sth5e"]
+tile_shape = 1
+tile_size = Vector2i(208, 142)
+physics_layer_0/collision_layer = 1
+sources/1 = SubResource("TileSetAtlasSource_qih2i")
+
+[node name="TileMapLayer" type="TileMapLayer" unique_id=90329525]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAD/////AQAAAAAAAAAAAAAAAQAAAAAAAAD///7/AQAAAAAAAAD///3/AQAAAAAAAAAAAP7/AQAAAAAAAAAAAP//AQAAAAAAAAD//wEAAQAAAAAAAAD//wAAAQAAAAAAAAD+////AQAAAAAAAAABAP7/AQAAAAAAAAAAAP3/AQAAAAAAAAD///z/AQAAAAAAAAD+//3/AQAAAAAAAAD+//7/AQAAAAAAAAD///v/AQAAAAAAAAAAAPz/AQAAAAAAAAABAP3/AQAAAAAAAAABAPz/AQAAAAAAAAAAAPv/AQAAAAAAAAAAAPr/AQAAAAAAAAD+/wAAAQAAAAAAAAA=")
+tile_set = SubResource("TileSet_sth5e")

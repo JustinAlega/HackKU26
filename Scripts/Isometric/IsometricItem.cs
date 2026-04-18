@@ -8,6 +8,9 @@ public partial class IsometricItem : Sprite2D
     // Base grid size for rotation 0 (NW). When rotated 90/270 degrees X and Y swap.
     [Export] public Vector2I BaseGridSize { get; set; } = new Vector2I(1, 1);
 
+    // The isometric tile dimensions (must match IsometricRoom.TileSize)
+    public Vector2 TileSize { get; set; } = new Vector2(128, 64);
+
     // Current effective grid footprint (accounts for rotation)
     public Vector2I GridSize => (_rotationIndex % 2 == 0)
         ? BaseGridSize
@@ -15,7 +18,15 @@ public partial class IsometricItem : Sprite2D
 
     public bool IsPreview { get; private set; } = false;
 
-    // Textures for each rotation: 0=NW, 1=NE, 2=SE, 3=SW
+    // ── Exported texture slots ────────────────────────────────────────────
+    // Set these in the Godot Inspector on each item's .tscn (e.g. Desk.tscn).
+    // IsometricRoom.CreateItem() also sets them from ItemRegistry paths.
+    [Export] public Texture2D TexNW { get; set; }
+    [Export] public Texture2D TexNE { get; set; }
+    [Export] public Texture2D TexSE { get; set; }
+    [Export] public Texture2D TexSW { get; set; }
+
+    // Internal rotation array
     private Texture2D[] _rotationTextures = new Texture2D[4];
     private int _rotationIndex = 0;
 
@@ -34,7 +45,11 @@ public partial class IsometricItem : Sprite2D
     public override void _Ready()
     {
         Centered = false;
-        UpdateTexture();
+        // If textures were assigned in the Inspector (via .tscn exports), apply them now
+        if (TexNW != null || TexNE != null || TexSE != null || TexSW != null)
+            SetRotationTextures(TexNW, TexNE, TexSE, TexSW);
+        else
+            UpdateTexture();
     }
 
     /// <summary>
@@ -65,7 +80,19 @@ public partial class IsometricItem : Sprite2D
         if (tex != null)
         {
             Texture = tex;
-            Offset = new Vector2(-tex.GetSize().X / 2, -tex.GetSize().Y + 16);
+
+            // Calculate the pixel footprint this item should cover on the iso grid
+            // Width  = sum of tile half-widths across both grid dimensions
+            // Height = sum of tile half-heights + the visual height of the sprite
+            float footprintWidth = (GridSize.X + GridSize.Y) * (TileSize.X / 2f);
+            float footprintHeight = footprintWidth * 0.75f; // approx aspect for iso furniture
+
+            Vector2 texSize = tex.GetSize();
+            float scaleVal = footprintWidth / texSize.X;
+            Scale = new Vector2(scaleVal, scaleVal);
+
+            // Offset so the sprite's bottom-center aligns with the tile origin
+            Offset = new Vector2(-texSize.X / 2f, -texSize.Y + (TileSize.Y / 2f / scaleVal));
         }
     }
 
@@ -81,11 +108,12 @@ public partial class IsometricItem : Sprite2D
         if (_bounceTween != null && _bounceTween.IsRunning())
             _bounceTween.Kill();
 
+        Vector2 baseScale = Scale;
         _bounceTween = CreateTween();
         _bounceTween.SetTrans(Tween.TransitionType.Back);
         _bounceTween.SetEase(Tween.EaseType.Out);
-        _bounceTween.TweenProperty(this, "scale", new Vector2(1.1f, 0.9f), 0.1f);
-        _bounceTween.TweenProperty(this, "scale", new Vector2(1.0f, 1.0f), 0.2f);
+        _bounceTween.TweenProperty(this, "scale", baseScale * new Vector2(1.1f, 0.9f), 0.1f);
+        _bounceTween.TweenProperty(this, "scale", baseScale, 0.2f);
     }
 
     public override void _Input(InputEvent @event)

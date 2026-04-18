@@ -8,3 +8,9 @@ script = ExtResource("1_room")
 [node name="Camera2D" type="Camera2D" parent="."]
 enabled = true
 zoom = Vector2(0.8, 0.8)
+
+[node name="FloorLayer" type="TileMapLayer" parent="."]
+z_index = -1
+
+[node name="ItemContainer" type="Node2D" parent="."]
+y_sort_enabled = true

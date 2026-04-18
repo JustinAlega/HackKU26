@@ -1,12 +1,15 @@
 [gd_scene load_steps=2 format=3 uid="uid://shopdrawer"]
 
+[ext_resource type="Script" path="res://Scripts/UI/ShopDrawer.cs" id="1_drawer"]
+
 [node name="ShopDrawer" type="Control"]
+script = ExtResource("1_drawer")
 layout_mode = 3
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -200.0
+offset_top = -150.0
 grow_horizontal = 2
 grow_vertical = 0
 
@@ -25,16 +28,34 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 4
 
 [node name="Header" type="HBoxContainer" parent="Panel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Title" type="Label" parent="Panel/VBox/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 14
 text = "ITEM CATALOG"
+
+[node name="TabBar" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="BuyBtn" type="Button" parent="Panel/VBox/TabBar"]
+layout_mode = 2
+text = "BUY"
+custom_minimum_size = Vector2(70, 24)
+theme_override_font_sizes/font_size = 12
+
+[node name="InventoryBtn" type="Button" parent="Panel/VBox/TabBar"]
+layout_mode = 2
+text = "INVENTORY"
+custom_minimum_size = Vector2(88, 24)
+theme_override_font_sizes/font_size = 12
 
 [node name="ScrollContainer" type="ScrollContainer" parent="Panel/VBox"]
 layout_mode = 2
@@ -45,20 +66,5 @@ vertical_scroll_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_constants/separation = 15
+theme_override_constants/separation = 10
 alignment = 1
-
-[node name="SampleItem" type="Button" parent="Panel/VBox/ScrollContainer/ItemList"]
-custom_minimum_size = Vector2(120, 140)
-layout_mode = 2
-text = "DESK"
-
-[node name="SampleItem2" type="Button" parent="Panel/VBox/ScrollContainer/ItemList"]
-custom_minimum_size = Vector2(120, 140)
-layout_mode = 2
-text = "MINER"
-
-[node name="SampleItem3" type="Button" parent="Panel/VBox/ScrollContainer/ItemList"]
-custom_minimum_size = Vector2(120, 140)
-layout_mode = 2
-text = "POSTER"

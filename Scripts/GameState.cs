@@ -16,6 +16,11 @@ public partial class GameState : Node
     
     public System.Collections.Generic.List<string> Certifications { get; set; } = new System.Collections.Generic.List<string>();
 
+    /// <summary>Item IDs the player owns (e.g. "desk"). Can contain duplicates for stacked items.</summary>
+    public System.Collections.Generic.List<string> Inventory { get; set; } = new System.Collections.Generic.List<string>();
+
+    [Signal] public delegate void InventoryChangedEventHandler();
+
     public string WalletAddress { get; set; } = "";
     public string WalletSeed { get; set; } = ""; // Note: For demo purposes only
 
@@ -29,6 +34,32 @@ public partial class GameState : Node
     {
         Cash += amount;
         EmitSignal(SignalName.CashChanged, Cash);
+    }
+
+    /// <summary>
+    /// Attempt to purchase an item by ID. Returns true if successful.
+    /// Deducts cash, adds to inventory, and emits both signals.
+    /// </summary>
+    public bool TryBuyItem(string itemId)
+    {
+        if (!ItemRegistry.Instance.Items.TryGetValue(itemId, out var def))
+        {
+            GD.PrintErr($"TryBuyItem: unknown item '{itemId}'");
+            return false;
+        }
+
+        if (Cash < def.Price)
+        {
+            GD.Print($"Not enough cash to buy {def.DisplayName} (need ${def.Price})");
+            return false;
+        }
+
+        Cash -= def.Price;
+        Inventory.Add(itemId);
+        EmitSignal(SignalName.CashChanged, Cash);
+        EmitSignal(SignalName.InventoryChanged);
+        GD.Print($"Purchased: {def.DisplayName} for ${def.Price}");
+        return true;
     }
 
     [Signal] public delegate void CashChangedEventHandler(long newAmount);
