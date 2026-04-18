@@ -26,9 +26,9 @@ public partial class IsometricItem : Sprite2D
     [Export] public Texture2D TexSE { get; set; }
     [Export] public Texture2D TexSW { get; set; }
 
-    // Internal rotation array
+    // Internal rotation array: 0=NW, 1=NE(default), 2=SE, 3=SW
     private Texture2D[] _rotationTextures = new Texture2D[4];
-    private int _rotationIndex = 0;
+    private int _rotationIndex = 1;  // Start facing NE (camera-facing in isometric)
 
     public int RotationIndex
     {
@@ -76,24 +76,33 @@ public partial class IsometricItem : Sprite2D
 
     private void UpdateTexture()
     {
+        // Always ensure Centered is off — Offset does the positioning
+        Centered = false;
+
         var tex = _rotationTextures[_rotationIndex];
-        if (tex != null)
+        if (tex == null)
         {
-            Texture = tex;
-
-            // Calculate the pixel footprint this item should cover on the iso grid
-            // Width  = sum of tile half-widths across both grid dimensions
-            // Height = sum of tile half-heights + the visual height of the sprite
-            float footprintWidth = (GridSize.X + GridSize.Y) * (TileSize.X / 2f);
-            float footprintHeight = footprintWidth * 0.75f; // approx aspect for iso furniture
-
-            Vector2 texSize = tex.GetSize();
-            float scaleVal = footprintWidth / texSize.X;
-            Scale = new Vector2(scaleVal, scaleVal);
-
-            // Offset so the sprite's bottom-center aligns with the tile origin
-            Offset = new Vector2(-texSize.X / 2f, -texSize.Y + (TileSize.Y / 2f / scaleVal));
+            Texture = null;
+            return;
         }
+
+        Texture = tex;
+
+        // Scale sprite so its width matches the tile footprint of the item's grid size
+        // Footprint width = (gridX + gridY) half-tile-widths
+        float footprintW = (GridSize.X + GridSize.Y) * (TileSize.X / 2f);
+        Vector2 texSize  = tex.GetSize();
+
+        if (texSize.X <= 0) return;  // safety guard
+
+        float scaleVal = footprintW / texSize.X;
+        Scale = new Vector2(scaleVal, scaleVal);
+
+        // Offset so sprite bottom-center sits on the tile's front (bottom) corner
+        Offset = new Vector2(
+            -texSize.X / 2f,
+            -texSize.Y + (TileSize.Y / 2f / scaleVal)
+        );
     }
 
     public void Rotate90CW()
@@ -118,6 +127,10 @@ public partial class IsometricItem : Sprite2D
 
     public override void _Input(InputEvent @event)
     {
+        // Never consume input while acting as a placement preview —
+        // the click must reach IsometricRoom._UnhandledInput to place the item.
+        if (IsPreview) return;
+
         if (@event is InputEventMouseButton mouseEvent && mouseEvent.Pressed && mouseEvent.ButtonIndex == MouseButton.Left)
         {
             if (GetRect().HasPoint(ToLocal(GetGlobalMousePosition())))

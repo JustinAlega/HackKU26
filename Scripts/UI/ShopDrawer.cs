@@ -3,27 +3,31 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Shop drawer UI — slides up from the bottom like Tuber Simulator.
+/// Shop Menu UI — full-screen overlay catalog.
 /// Has two tabs: BUY (catalog) and INVENTORY (owned items ready to place).
-/// Item cards are generated dynamically — adding an item to ItemRegistry
-/// automatically shows it here with no UI editing required.
 /// </summary>
 public partial class ShopDrawer : Control
 {
     private IsometricRoom _room;
-    private HBoxContainer _itemList;
+    private GridContainer _itemList;
     private Button _buyTabBtn;
     private Button _inventoryTabBtn;
+    private Button _closeBtn;
     private bool _showInventory = false;
 
     public override void _Ready()
     {
-        _itemList       = GetNode<HBoxContainer>("Panel/VBox/ScrollContainer/ItemList");
-        _buyTabBtn      = GetNode<Button>("Panel/VBox/TabBar/BuyBtn");
-        _inventoryTabBtn = GetNode<Button>("Panel/VBox/TabBar/InventoryBtn");
+        // Hide by default
+        Visible = false;
+
+        _itemList       = GetNode<GridContainer>("Panel/Margin/VBox/ScrollContainer/ItemList");
+        _buyTabBtn      = GetNode<Button>("Panel/Margin/VBox/TabBar/BuyBtn");
+        _inventoryTabBtn = GetNode<Button>("Panel/Margin/VBox/TabBar/InventoryBtn");
+        _closeBtn       = GetNode<Button>("Panel/Margin/VBox/Header/CloseBtn");
 
         _buyTabBtn.Pressed      += () => { _showInventory = false; RefreshItems(); };
         _inventoryTabBtn.Pressed += () => { _showInventory = true;  RefreshItems(); };
+        _closeBtn.Pressed       += Close;
     }
 
     /// <summary>Call from Main._Ready() to wire the room reference.</summary>
@@ -39,18 +43,12 @@ public partial class ShopDrawer : Control
     public void Open()
     {
         RefreshItems();
-        // Slide up so the drawer sits above the 58px bottom nav bar
-        float targetY = GetViewportRect().Size.Y - Size.Y - 58f;
-        var tween = CreateTween();
-        tween.TweenProperty(this, "position:y", targetY, 0.3f)
-             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        Visible = true;
     }
 
     public void Close()
     {
-        var tween = CreateTween();
-        tween.TweenProperty(this, "position:y", GetViewportRect().Size.Y, 0.3f)
-             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.In);
+        Visible = false;
     }
 
     // ─── Item cards ───────────────────────────────────────────────────────────
@@ -117,33 +115,52 @@ public partial class ShopDrawer : Control
     private Control CreateCard(ItemDefinition def, bool isOwned, Action onPress)
     {
         var card = new VBoxContainer();
-        card.CustomMinimumSize = new Vector2(120, 155);
+        card.CustomMinimumSize = new Vector2(140, 180);
+        card.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+
+        // Background panel for the card
+        var cardBg = new PanelContainer();
+        cardBg.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        cardBg.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        
+        var cardMargin = new MarginContainer();
+        cardMargin.AddThemeConstantOverride("margin_left", 8);
+        cardMargin.AddThemeConstantOverride("margin_top", 8);
+        cardMargin.AddThemeConstantOverride("margin_right", 8);
+        cardMargin.AddThemeConstantOverride("margin_bottom", 8);
+        
+        var innerVBox = new VBoxContainer();
+        innerVBox.Alignment = BoxContainer.AlignmentMode.Center;
+        cardMargin.AddChild(innerVBox);
+        cardBg.AddChild(cardMargin);
+        card.AddChild(cardBg);
 
         // Thumbnail
         var thumb = new TextureRect();
         thumb.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
         thumb.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
-        thumb.CustomMinimumSize = new Vector2(110, 80);
+        thumb.CustomMinimumSize = new Vector2(100, 80);
         thumb.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         if (!string.IsNullOrEmpty(def.ThumbnailPath))
         {
             var tex = GD.Load<Texture2D>(def.ThumbnailPath);
             if (tex != null) thumb.Texture = tex;
         }
-        card.AddChild(thumb);
+        innerVBox.AddChild(thumb);
 
         // Item name
         var nameLabel = new Label();
         nameLabel.Text = def.DisplayName;
         nameLabel.HorizontalAlignment = HorizontalAlignment.Center;
         nameLabel.AutowrapMode = TextServer.AutowrapMode.Word;
-        card.AddChild(nameLabel);
+        innerVBox.AddChild(nameLabel);
 
         // Price / owned badge
         var priceLabel = new Label();
         priceLabel.Text = isOwned ? "✓ OWNED" : $"${def.Price:N0}";
         priceLabel.HorizontalAlignment = HorizontalAlignment.Center;
-        card.AddChild(priceLabel);
+        if (!isOwned) priceLabel.AddThemeColorOverride("font_color", new Color(0.2f, 0.8f, 0.2f));
+        innerVBox.AddChild(priceLabel);
 
         // Action button
         var btn = new Button();

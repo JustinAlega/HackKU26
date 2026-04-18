@@ -1,6 +1,11 @@
 [gd_scene format=4 uid="uid://d2pgdv02an5bh"]
 
 [ext_resource type="Texture2D" uid="uid://ddtg37tupv2mv" path="res://Sprites/Isometric/floorFull_NE.png" id="1_qbaa6"]
+[ext_resource type="Texture2D" uid="uid://6hh15b53xl7p" path="res://Sprites/Isometric/desk_NE.png" id="2_8cujs"]
+[ext_resource type="Texture2D" uid="uid://s07m3xme8rwv" path="res://Sprites/Isometric/wall_SE.png" id="3_tto40"]
+[ext_resource type="Texture2D" uid="uid://b8b1axminm3d2" path="res://Sprites/Isometric/wallHalf_NW.png" id="4_p1nli"]
+[ext_resource type="Texture2D" uid="uid://bxx2hg8m77rd0" path="res://Sprites/Isometric/wallHalf_SE.png" id="5_lpbv4"]
+[ext_resource type="Texture2D" uid="uid://tx0kh6lcdxr1" path="res://Sprites/Isometric/wall_NW.png" id="6_bsuvp"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_8cujs"]
 texture = ExtResource("1_qbaa6")
@@ -50,12 +55,83 @@ texture_region_size = Vector2i(208, 152)
 4:8/0 = 0
 0:0/0 = 0
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_tto40"]
+texture = ExtResource("2_8cujs")
+texture_region_size = Vector2i(116, 122)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_p5ima"]
+texture = ExtResource("3_tto40")
+texture_region_size = Vector2i(109, 212)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_u5ca1"]
+texture = ExtResource("4_p1nli")
+texture_region_size = Vector2i(57, 176)
+0:0/0 = 0
+
 [sub_resource type="TileSet" id="TileSet_tto40"]
 tile_shape = 1
-tile_layout = 5
 tile_size = Vector2i(208, 142)
 sources/0 = SubResource("TileSetAtlasSource_8cujs")
+sources/1 = SubResource("TileSetAtlasSource_tto40")
+sources/2 = SubResource("TileSetAtlasSource_p5ima")
+sources/3 = SubResource("TileSetAtlasSource_u5ca1")
 
-[node name="TileMapLayer" type="TileMapLayer" unique_id=2129826648]
-tile_map_data = PackedByteArray("AAD//wEAAAAAAAAAAAD//wAAAAAAAAAAAAD+/wAAAAAAAAAAAAD+////AAAAAAAAAAD+//7/AAAAAAAAAAD/////AAAAAAAAAAD///7/AAAAAAAAAAAAAP7/AAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAD+/wEAAAAAAAAAAAD//wQAAAAAAAAAAAD+/wQAAAAAAAAAAAD+/wMAAAAAAAAAAAD9/wMAAAAAAAAAAAD9/wIAAAAAAAAAAAABAAEAAAAAAAAAAAACAP//AAAAAAAAAAACAP7/AAAAAAAAAAACAP3/AAAAAAAAAAABAP3/AAAAAAAAAAABAPz/AAAAAAAAAAAAAPz/AAAAAAAAAAAAAPv/AAAAAAAAAAD///v/AAAAAAAAAAD+//z/AAAAAAAAAAD9//3/AAAAAAAAAAD8//7/AAAAAAAAAAD7////AAAAAAAAAAD6/wAAAAAAAAAAAAA=")
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_1m32c"]
+load_path = "res://.godot/imported/desk_NE.png-0130b69e392e1eda685a118cbe9c932c.ctex"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vwmae"]
+texture = SubResource("CompressedTexture2D_1m32c")
+texture_region_size = Vector2i(116, 122)
+0:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_p1nli"]
+tile_shape = 1
+tile_size = Vector2i(208, 142)
+sources/0 = SubResource("TileSetAtlasSource_vwmae")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_yehf8"]
+texture = ExtResource("3_tto40")
+texture_region_size = Vector2i(109, 212)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_6cgyq"]
+texture = ExtResource("5_lpbv4")
+texture_region_size = Vector2i(57, 175)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_a5obw"]
+texture = ExtResource("4_p1nli")
+texture_region_size = Vector2i(28, 176)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_cwa1k"]
+texture = ExtResource("6_bsuvp")
+texture_region_size = Vector2i(109, 212)
+0:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_vh02k"]
+tile_shape = 1
+tile_layout = 4
+tile_size = Vector2i(104, 71)
+sources/0 = SubResource("TileSetAtlasSource_yehf8")
+sources/1 = SubResource("TileSetAtlasSource_6cgyq")
+sources/2 = SubResource("TileSetAtlasSource_a5obw")
+sources/3 = SubResource("TileSetAtlasSource_cwa1k")
+
+[node name="FloorLayer" type="TileMapLayer" unique_id=2129826648]
+z_index = -1
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAD//wEAAAAAAAAAAAD//wAAAAAAAAAAAAD+/wAAAAAAAAAAAAD+////AAAAAAAAAAD+//7/AAAAAAAAAAD/////AAAAAAAAAAD///7/AAAAAAAAAAAAAP7/AAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAD+/wEAAAAAAAAAAAD//wQAAAAAAAAAAAD+/wQAAAAAAAAAAAD+/wMAAAAAAAAAAAD9/wMAAAAAAAAAAAD9/wIAAAAAAAAAAAABAAEAAAAAAAAAAAAAAPz/AAAAAAAAAAD///v/AAAAAAAAAAD+//z/AAAAAAAAAAD9//3/AAAAAAAAAAD8//7/AAAAAAAAAAD7////AAAAAAAAAAAAAAQAAAAAAAAAAAD//wUAAAAAAAAAAAABAAIAAAAAAAAAAAACAAAAAAAAAAAAAAABAP//AAAAAAAAAAABAP7/AAAAAAAAAAD+//n/AAAAAAAAAAD+//r/AAAAAAAAAAD8//3/AAAAAAAAAAD8////AAAAAAAAAAD8/wAAAAAAAAAAAAD8/wEAAAAAAAAAAAD///r/AAAAAAAAAAD9//v/AAAAAAAAAAD+//v/AAAAAAAAAAD9//z/AAAAAAAAAAD+//3/AAAAAAAAAAD9//7/AAAAAAAAAAD///3/AAAAAAAAAAAAAP3/AAAAAAAAAAD///z/AAAAAAAAAAD9////AAAAAAAAAAD9/wAAAAAAAAAAAAD9/wEAAAAAAAAAAAD+/wIAAAAAAAAAAAD//wIAAAAAAAAAAAAAAAIAAAAAAAAAAAD//wMAAAAAAAAAAAAAAAMAAAAAAAAAAAD+/wUAAAAAAAAAAAACAP//AAAAAAAAAAACAP7/AAAAAAAAAAABAP3/AAAAAAAAAAABAPz/AAAAAAAAAAAAAPv/AAAAAAAAAAAAAPr/AAAAAAAAAAD///n/AAAAAAAAAAD///j/AAAAAAAAAAD//wYAAAAAAAAAAAADAP//AAAAAAAAAAADAAAAAAAAAAAAAAACAAEAAAAAAAAAAAACAAIAAAAAAAAAAAABAAMAAAAAAAAAAAABAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAYAAAAAAAAAAAADAP7/AAAAAAAAAAACAP3/AAAAAAAAAAACAPz/AAAAAAAAAAABAPv/AAAAAAAAAAABAPr/AAAAAAAAAAAAAPn/AAAAAAAAAAAAAPj/AAAAAAAAAAD///f/AAAAAAAAAAD//wcAAAAAAAAAAAA=")
 tile_set = SubResource("TileSet_tto40")
+
+[node name="Adding Furniture Layer" type="TileMapLayer" parent="." unique_id=1060406039]
+z_index = 1
+tile_set = SubResource("TileSet_p1nli")
+
+[node name="Wall Layer" type="TileMapLayer" parent="." unique_id=826296342]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAAKAPb/AwAAAAAAAAAKAPj/AwAAAAAAAAAKAPn/AwAAAAAAAAAKAPr/AwAAAAAAAAAKAPv/AwAAAAAAAAAKAPz/AwAAAAAAAAAKAP3/AwAAAAAAAAAKAP7/AwAAAAAAAAAKAAIAAwAAAAAAAAAKAAAAAwAAAAAAAAAKAAQAAwAAAAAAAAAKAAYAAwAAAAAAAAD5//X/AAAAAAAAAAD7//X/AAAAAAAAAAAJAPX/AAAAAAAAAAAHAPX/AAAAAAAAAAAFAPX/AAAAAAAAAAADAPX/AAAAAAAAAAAEAPX/AAAAAAAAAAABAPX/AAAAAAAAAAD///X/AAAAAAAAAAD9//X/AAAAAAAAAAALAPP/AAAAAAAAAAAJAPP/AAAAAAAAAAAHAPP/AAAAAAAAAAAFAPP/AAAAAAAAAAADAPP/AAAAAAAAAAABAPP/AAAAAAAAAAD///P/AAAAAAAAAAD9//P/AAAAAAAAAAD7//P/AAAAAAAAAAD9//H/AAAAAAAAAAD///H/AAAAAAAAAAABAPH/AAAAAAAAAAADAPH/AAAAAAAAAAAFAPH/AAAAAAAAAAAHAPH/AAAAAAAAAAAJAPH/AAAAAAAAAAALAPH/AAAAAAAAAAANAPH/AAAAAAAAAAAMAPT/AwAAAAAAAAAOAPL/AwAAAAAAAAAMAPb/AwAAAAAAAAAOAPT/AwAAAAAAAAAMAPj/AwAAAAAAAAAOAPb/AwAAAAAAAAAMAPr/AwAAAAAAAAAOAPj/AwAAAAAAAAAMAPz/AwAAAAAAAAAOAPr/AwAAAAAAAAAMAP7/AwAAAAAAAAAOAPz/AwAAAAAAAAAMAAAAAwAAAAAAAAAMAAIAAwAAAAAAAAAOAAAAAwAAAAAAAAAOAP7/AwAAAAAAAAAMAAQAAwAAAAAAAAAOAAIAAwAAAAAAAAA=")
+tile_set = SubResource("TileSet_vh02k")
+physics_quadrant_size = 15

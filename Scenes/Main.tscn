@@ -4,9 +4,52 @@
 [ext_resource type="PackedScene" uid="uid://mainhud" path="res://Scenes/UI/MainHUD.tscn" id="2_hud"]
 [ext_resource type="PackedScene" uid="uid://d2pgdv02an5bh" path="res://Scenes/tile_map_layer.tscn" id="3_jw32o"]
 [ext_resource type="PackedScene" uid="uid://2uu7pwy7dw53" path="res://Scenes/Home/IsometricRoom.tscn" id="3_room"]
+[ext_resource type="Texture2D" uid="uid://6hh15b53xl7p" path="res://Sprites/Isometric/desk_NE.png" id="4_50glp"]
 [ext_resource type="PackedScene" uid="uid://shopdrawer" path="res://Scenes/UI/ShopDrawer.tscn" id="4_shop"]
+[ext_resource type="Texture2D" uid="uid://s07m3xme8rwv" path="res://Sprites/Isometric/wall_SE.png" id="5_grg3l"]
 [ext_resource type="PackedScene" uid="uid://workview" path="res://Scenes/Work/WorkView.tscn" id="5_work"]
+[ext_resource type="Texture2D" uid="uid://bxx2hg8m77rd0" path="res://Sprites/Isometric/wallHalf_SE.png" id="6_frkhe"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/BottomMenu.tscn" id="6_menu"]
+[ext_resource type="Texture2D" uid="uid://b8b1axminm3d2" path="res://Sprites/Isometric/wallHalf_NW.png" id="7_1p5hy"]
+[ext_resource type="Texture2D" uid="uid://tx0kh6lcdxr1" path="res://Sprites/Isometric/wall_NW.png" id="8_h1m7h"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vy5pj"]
+texture = ExtResource("4_50glp")
+texture_region_size = Vector2i(116, 122)
+
+[sub_resource type="TileSet" id="TileSet_jw32o"]
+tile_shape = 1
+tile_size = Vector2i(208, 142)
+sources/0 = SubResource("TileSetAtlasSource_vy5pj")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_erwvk"]
+texture = ExtResource("5_grg3l")
+texture_region_size = Vector2i(109, 212)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2w5on"]
+texture = ExtResource("6_frkhe")
+texture_region_size = Vector2i(57, 175)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_346fj"]
+texture = ExtResource("7_1p5hy")
+texture_region_size = Vector2i(28, 176)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0sclb"]
+texture = ExtResource("8_h1m7h")
+texture_region_size = Vector2i(109, 212)
+0:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_sxkr1"]
+tile_shape = 1
+tile_layout = 4
+tile_size = Vector2i(104, 71)
+sources/0 = SubResource("TileSetAtlasSource_erwvk")
+sources/1 = SubResource("TileSetAtlasSource_2w5on")
+sources/2 = SubResource("TileSetAtlasSource_346fj")
+sources/3 = SubResource("TileSetAtlasSource_0sclb")
 
 [node name="Main" type="Node2D" unique_id=240617119]
 script = ExtResource("1_main")
@@ -18,23 +61,27 @@ layer = -1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -571.0
-offset_top = -156.0
-offset_right = -571.0
-offset_bottom = -156.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.08, 0.08, 0.13, 1)
 
 [node name="IsometricRoom" parent="." unique_id=18100860 instance=ExtResource("3_room")]
-position = Vector2(576, 324)
 
 [node name="Camera2D2" type="Camera2D" parent="IsometricRoom" unique_id=1520840558]
-position = Vector2(-576, -324)
 
-[node name="TileMapLayer" parent="IsometricRoom/Camera2D2" unique_id=2129826648 instance=ExtResource("3_jw32o")]
-tile_map_data = PackedByteArray("AAD8/wIAAAAAAAAAAAD9/wIAAAAAAAAAAAD9/wMAAAAAAAAAAAD+/wMAAAAAAAAAAAD//wMAAAAAAAAAAAAAAAMAAAAAAAAAAAABAAMAAAAAAAAAAAACAAMAAAAAAAAAAAADAAMAAAAAAAAAAAADAAIAAAAAAAAAAAACAAIAAAAAAAAAAAACAAEAAAAAAAAAAAACAAAAAAAAAAAAAAACAP//AAAAAAAAAAACAP7/AAAAAAAAAAACAP3/AAAAAAAAAAACAPz/AAAAAAAAAAABAPz/AAAAAAAAAAAAAPz/AAAAAAAAAAD///z/AAAAAAAAAAD+//z/AAAAAAAAAAD9//3/AAAAAAAAAAD8//3/AAAAAAAAAAD7//3/AAAAAAAAAAD7//7/AAAAAAAAAAD6//7/AAAAAAAAAAD6////AAAAAAAAAAD5////AAAAAAAAAAD6/wAAAAAAAAAAAAD7/wAAAAAAAAAAAAD7/wEAAAAAAAAAAAD8/wEAAAAAAAAAAAD9/wEAAAAAAAAAAAD+/wIAAAAAAAAAAAD8/wAAAAAAAAAAAAD9////AAAAAAAAAAD+//7/AAAAAAAAAAD+//3/AAAAAAAAAAAAAP3/AAAAAAAAAAAAAP7/AAAAAAAAAAD///7/AAAAAAAAAAD/////AAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAABAP//AAAAAAAAAAD+/wAAAAAAAAAAAAD//wEAAAAAAAAAAAD//wAAAAAAAAAAAAD+////AAAAAAAAAAD//wIAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAEAAAAAAAAAAAABAAEAAAAAAAAAAAABAAAAAAAAAAAAAAABAAIAAAAAAAAAAAD+/wEAAAAAAAAAAAD8////AAAAAAAAAAD7////AAAAAAAAAAD8//7/AAAAAAAAAAD9//7/AAAAAAAAAAD9/wAAAAAAAAAAAAD///3/AAAAAAAAAAABAP3/AAAAAAAAAAABAP7/AAAAAAAAAAD8/wMAAAAAAAAAAAD7/wMAAAAAAAAAAAD7/wIAAAAAAAAAAAD6/wIAAAAAAAAAAAD5/wAAAAAAAAAAAAD5//7/AAAAAAAAAAD6/wEAAAAAAAAAAAD6/wMAAAAAAAAAAAD6//3/AAAAAAAAAAD7//z/AAAAAAAAAAD7//v/AAAAAAAAAAD8//v/AAAAAAAAAAD8//r/AAAAAAAAAAD9//r/AAAAAAAAAAD+//r/AAAAAAAAAAD+//v/AAAAAAAAAAD///v/AAAAAAAAAAAAAPv/AAAAAAAAAAABAPv/AAAAAAAAAAACAPv/AAAAAAAAAAADAPv/AAAAAAAAAAADAPz/AAAAAAAAAAADAP3/AAAAAAAAAAADAAEAAAAAAAAAAAADAAAAAAAAAAAAAAADAP//AAAAAAAAAAADAP7/AAAAAAAAAAADAPr/AAAAAAAAAAACAPr/AAAAAAAAAAABAPr/AAAAAAAAAAAAAPr/AAAAAAAAAAD///r/AAAAAAAAAAD7//r/AAAAAAAAAAD6//r/AAAAAAAAAAD6//v/AAAAAAAAAAD5//v/AAAAAAAAAAD5//z/AAAAAAAAAAD5//3/AAAAAAAAAAD6//z/AAAAAAAAAAD8//z/AAAAAAAAAAD9//v/AAAAAAAAAAD9//z/AAAAAAAAAAD5/wEAAAAAAAAAAAD5/wIAAAAAAAAAAAD5/wMAAAAAAAAAAAD5//r/AAAAAAAAAAA=")
+[node name="Flooring Layer" parent="IsometricRoom/Camera2D2" unique_id=2129826648 instance=ExtResource("3_jw32o")]
+position = Vector2(423, -303)
+
+[node name="Furniture Layer" type="TileMapLayer" parent="IsometricRoom/Camera2D2/Flooring Layer" unique_id=330281873]
+z_index = 1
+tile_set = SubResource("TileSet_jw32o")
+
+[node name="Wall Layer2" type="TileMapLayer" parent="IsometricRoom/Camera2D2/Flooring Layer" unique_id=1038921256]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAAKAPb/AwAAAAAAAAAKAPj/AwAAAAAAAAAKAPn/AwAAAAAAAAAKAPr/AwAAAAAAAAAKAPv/AwAAAAAAAAAKAPz/AwAAAAAAAAAKAP3/AwAAAAAAAAAKAP7/AwAAAAAAAAAKAAIAAwAAAAAAAAAKAAAAAwAAAAAAAAAKAAQAAwAAAAAAAAAKAAYAAwAAAAAAAAD5//X/AAAAAAAAAAD7//X/AAAAAAAAAAAJAPX/AAAAAAAAAAAHAPX/AAAAAAAAAAAFAPX/AAAAAAAAAAADAPX/AAAAAAAAAAAEAPX/AAAAAAAAAAABAPX/AAAAAAAAAAD///X/AAAAAAAAAAD9//X/AAAAAAAAAAALAPP/AAAAAAAAAAAJAPP/AAAAAAAAAAAHAPP/AAAAAAAAAAAFAPP/AAAAAAAAAAADAPP/AAAAAAAAAAABAPP/AAAAAAAAAAD///P/AAAAAAAAAAD9//P/AAAAAAAAAAD7//P/AAAAAAAAAAD9//H/AAAAAAAAAAD///H/AAAAAAAAAAABAPH/AAAAAAAAAAADAPH/AAAAAAAAAAAFAPH/AAAAAAAAAAAHAPH/AAAAAAAAAAAJAPH/AAAAAAAAAAALAPH/AAAAAAAAAAANAPH/AAAAAAAAAAAMAPT/AwAAAAAAAAAOAPL/AwAAAAAAAAAMAPb/AwAAAAAAAAAOAPT/AwAAAAAAAAAMAPj/AwAAAAAAAAAOAPb/AwAAAAAAAAAMAPr/AwAAAAAAAAAOAPj/AwAAAAAAAAAMAPz/AwAAAAAAAAAOAPr/AwAAAAAAAAAMAP7/AwAAAAAAAAAOAPz/AwAAAAAAAAAMAAAAAwAAAAAAAAAMAAIAAwAAAAAAAAAOAAAAAwAAAAAAAAAOAP7/AwAAAAAAAAAMAAQAAwAAAAAAAAAOAAIAAwAAAAAAAAA=")
+tile_set = SubResource("TileSet_sxkr1")
+physics_quadrant_size = 15
 
 [node name="HUD" parent="." unique_id=944514340 instance=ExtResource("2_hud")]
 

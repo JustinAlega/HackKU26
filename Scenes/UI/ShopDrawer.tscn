@@ -2,69 +2,97 @@
 
 [ext_resource type="Script" path="res://Scripts/UI/ShopDrawer.cs" id="1_drawer"]
 
-[node name="ShopDrawer" type="Control"]
+[node name="ShopMenu" type="Control"]
 script = ExtResource("1_drawer")
 layout_mode = 3
-anchors_preset = 12
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -150.0
 grow_horizontal = 2
-grow_vertical = 0
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Overlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.7)
 
 [node name="Panel" type="Panel" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -450.0
+offset_top = -280.0
+offset_right = 450.0
+offset_bottom = 280.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="Panel"]
+[node name="Margin" type="MarginContainer" parent="Panel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 4
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
 
-[node name="Header" type="HBoxContainer" parent="Panel/VBox"]
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
+theme_override_constants/separation = 20
 
-[node name="Title" type="Label" parent="Panel/VBox/Header"]
+[node name="Header" type="HBoxContainer" parent="Panel/Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+
+[node name="Spacer" type="Control" parent="Panel/Margin/VBox/Header"]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Panel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
 text = "ITEM CATALOG"
+horizontal_alignment = 1
 
-[node name="TabBar" type="HBoxContainer" parent="Panel/VBox"]
+[node name="CloseBtn" type="Button" parent="Panel/Margin/VBox/Header"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+text = "X"
+
+[node name="TabBar" type="HBoxContainer" parent="Panel/Margin/VBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 6
+theme_override_constants/separation = 20
 
-[node name="BuyBtn" type="Button" parent="Panel/VBox/TabBar"]
+[node name="BuyBtn" type="Button" parent="Panel/Margin/VBox/TabBar"]
+custom_minimum_size = Vector2(140, 40)
 layout_mode = 2
 text = "BUY"
-custom_minimum_size = Vector2(70, 24)
-theme_override_font_sizes/font_size = 12
 
-[node name="InventoryBtn" type="Button" parent="Panel/VBox/TabBar"]
+[node name="InventoryBtn" type="Button" parent="Panel/Margin/VBox/TabBar"]
+custom_minimum_size = Vector2(140, 40)
 layout_mode = 2
 text = "INVENTORY"
-custom_minimum_size = Vector2(88, 24)
-theme_override_font_sizes/font_size = 12
 
-[node name="ScrollContainer" type="ScrollContainer" parent="Panel/VBox"]
+[node name="ScrollContainer" type="ScrollContainer" parent="Panel/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-vertical_scroll_mode = 0
 
-[node name="ItemList" type="HBoxContainer" parent="Panel/VBox/ScrollContainer"]
+[node name="ItemList" type="GridContainer" parent="Panel/Margin/VBox/ScrollContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_constants/separation = 10
-alignment = 1
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 20
+columns = 5

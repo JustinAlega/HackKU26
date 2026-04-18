@@ -23,8 +23,11 @@ ItemRegistry="*res://Scripts/Items/ItemRegistry.cs"
 
 [display]
 
-window/size/viewport_height=320
+window/size/viewport_width=1920
+window/size/viewport_height=972
 window/stretch/mode="canvas_items"
+window/size/width=1920
+window/size/height=1080
 
 [dotnet]
 

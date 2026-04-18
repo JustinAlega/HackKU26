@@ -3,26 +3,24 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Isometric room — 9×9 grid centered at origin.
-/// Cell coordinates run from (-4,-4) to (4,4).
-/// The TileMapLayer floor is painted in the editor; this script manages
-/// item placement, edit-mode highlights, camera drag, and grid math.
+/// Isometric room controller.
+///
+/// Preview and placement are handled in _Process / Input.IsMouseButtonPressed so
+/// they can never be blocked by UI elements absorbing input events.
+///
+/// Mouse→tile conversion uses _floorLayer.GetLocalMousePosition() which is
+/// camera-agnostic and always correct regardless of zoom settings.
 /// </summary>
 public partial class IsometricRoom : Node2D
 {
-    // 9×9 grid, centered at origin → cells go from -GridHalf to +GridHalf
-    [Export] public int GridHalf { get; set; } = 4;  // 4 gives a 9×9 grid
-
     // ── Child nodes ───────────────────────────────────────────────────────────
     private TileMapLayer _floorLayer;
     private Node2D       _itemContainer;
     private Camera2D     _camera;
 
     // ── Grid state ────────────────────────────────────────────────────────────
-    // Offset occupancy array by GridHalf so index 0 = cell -GridHalf
-    private bool[,] _occupiedCells;  // [2*GridHalf+1, 2*GridHalf+1]
-    private int _gridDim => GridHalf * 2 + 1;  // 9
-
+    private HashSet<Vector2I> _validCells    = new();
+    private HashSet<Vector2I> _occupiedCells = new();
     private Dictionary<Vector2I, IsometricItem> _placedItems = new();
 
     // ── Edit mode ─────────────────────────────────────────────────────────────
@@ -30,12 +28,14 @@ public partial class IsometricRoom : Node2D
     private List<Polygon2D> _highlights = new();
 
     // ── Camera drag ───────────────────────────────────────────────────────────
-    private bool _isDragging = false;
+    private bool _isDraggingCamera = false;
+    private Vector2 _dragStart;
 
     // ── Placement preview ─────────────────────────────────────────────────────
     private IsometricItem _previewItem   = null;
     private bool          _isPlacingItem = false;
-    private string        _pendingItemId = "";
+    private bool          _wasMouseDown  = false;
+    private Vector2I      _lastPreviewCell;
 
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -43,133 +43,265 @@ public partial class IsometricRoom : Node2D
     {
         GD.Print("IsometricRoom._Ready()");
 
-        // The user's TileMapLayer lives under Camera2D2 in the scene
-        // Try that path first; fall back to a top-level FloorLayer
-        if (HasNode("Camera2D2/TileMapLayer"))
+        // Disable the zoom=0.8 camera baked into IsometricRoom.tscn
+        if (HasNode("Camera2D"))
+            GetNode<Camera2D>("Camera2D").Enabled = false;
+
+        // Enable Camera2D2 added in Main.tscn
+        if (HasNode("Camera2D2"))
         {
-            _camera    = GetNode<Camera2D>("Camera2D2");
-            _floorLayer = GetNode<TileMapLayer>("Camera2D2/TileMapLayer");
-        }
-        else
-        {
-            _camera    = GetNode<Camera2D>("Camera2D");
-            _floorLayer = GetNode<TileMapLayer>("FloorLayer");
+            _camera = GetNode<Camera2D>("Camera2D2");
+            _camera.Enabled = true;
+            _camera.MakeCurrent();
         }
 
-        // ItemContainer may not exist yet if using the editor-built scene
+        // Find the real painted floor — search ALL children of Camera2D2
+        // (it may be named "Flooring Layer", "TileMapLayer", etc.)
+        _floorLayer = FindFloorLayer();
+
+        if (_floorLayer == null)
+        {
+            GD.PrintErr("IsometricRoom: no TileMapLayer with a TileSet found! " +
+                        "Make sure your floor scene is under Camera2D2.");
+            return;
+        }
+
+        GD.Print($"IsometricRoom: floor = '{_floorLayer.Name}' " +
+                 $"tile_size={_floorLayer.TileSet.TileSize}");
+
+        // ItemContainer — create if missing
         if (HasNode("ItemContainer"))
             _itemContainer = GetNode<Node2D>("ItemContainer");
         else
         {
-            _itemContainer = new Node2D { Name = "ItemContainer" };
+            _itemContainer = new Node2D { Name = "ItemContainer", ZIndex = 2 };
             AddChild(_itemContainer);
         }
 
         _itemContainer.YSortEnabled = true;
-        _floorLayer.ZIndex = -1;
+        _itemContainer.ZIndex = 2;           // above floor and furniture TileMapLayer
+        _itemContainer.ZAsRelative = false;
 
-        _occupiedCells = new bool[_gridDim, _gridDim];
+        // ── KEY FIX: reparent floor out of Camera2D2 ─────────────────────────
+        // "Flooring Layer" is a child of Camera2D2 in Main.tscn, which means
+        // moving the camera also moves the floor → panning never works.
+        // Reparenting it to IsometricRoom (keepGlobalTransform=true) keeps the
+        // same world-space position but breaks the camera→floor dependency.
+        if (_floorLayer.GetParent() != this)
+        {
+            _floorLayer.Reparent(this, keepGlobalTransform: true);
+            GD.Print($"Reparented '{_floorLayer.Name}' to IsometricRoom.");
+        }
 
-        // Floor tiles are painted in the editor — just spawn the starter desk.
-        GetTree().CreateTimer(0.1f).Timeout += () => SpawnItem("desk", Vector2I.Zero);
+        LoadValidCells();
+        GD.Print($"IsometricRoom ready — {_validCells.Count} valid floor cells.");
+
+        // ── Auto-zoom and center camera to fit the floor on screen ────────────
+        FitCameraToFloor();
     }
 
-    // ─── Grid math (delegated to TileMapLayer built-ins) ─────────────────────
+    // ─── Node discovery ────────────────────────────────────────────────────────
 
-    /// <summary>Returns local-space center position of a grid cell.</summary>
-    public Vector2 GridToScreen(Vector2I cell) => _floorLayer.MapToLocal(cell);
+    /// <summary>
+    /// Searches for the first TileMapLayer with a valid TileSet in this order:
+    /// 1. Direct children of Camera2D2
+    /// 2. Any deeper descendant of Camera2D2
+    /// 3. Direct children of this node (legacy fallback)
+    /// </summary>
+    private TileMapLayer FindFloorLayer()
+    {
+        // Search Camera2D2 children first
+        if (HasNode("Camera2D2"))
+        {
+            var cam = GetNode<Node>("Camera2D2");
+            foreach (Node child in cam.GetChildren())
+            {
+                if (child is TileMapLayer tl && tl.TileSet != null)
+                    return tl;
+            }
+        }
 
-    /// <summary>Converts local-space position (relative to this node) to nearest grid cell.</summary>
-    public Vector2I ScreenToGrid(Vector2 localPos) =>
-        _floorLayer.LocalToMap(_floorLayer.ToLocal(ToGlobal(localPos)));
+        // Legacy: direct children of IsometricRoom
+        foreach (Node child in GetChildren())
+        {
+            if (child is TileMapLayer tl && tl.TileSet != null)
+                return tl;
+        }
 
-    // ─── Bounds check (centered grid) ────────────────────────────────────────
+        return null;
+    }
 
-    public bool InBounds(Vector2I cell) =>
-        cell.X >= -GridHalf && cell.X <= GridHalf &&
-        cell.Y >= -GridHalf && cell.Y <= GridHalf;
+    /// <summary>
+    /// Zooms Camera2D2 so the entire painted floor fits on screen with margin,
+    /// and centers the camera on the floor's mid-point.
+    /// </summary>
+    private void FitCameraToFloor()
+    {
+        if (_camera == null || _validCells.Count == 0) return;
 
-    // Convert centered cell to occupancy array index
-    private int ToIdx(int v) => v + GridHalf;
+        // Build screen-space bounding box of all floor cells
+        float minX = float.MaxValue, maxX = float.MinValue;
+        float minY = float.MaxValue, maxY = float.MinValue;
+        foreach (var cell in _validCells)
+        {
+            Vector2 p = GridToScreen(cell);
+            if (p.X < minX) minX = p.X;
+            if (p.X > maxX) maxX = p.X;
+            if (p.Y < minY) minY = p.Y;
+            if (p.Y > maxY) maxY = p.Y;
+        }
 
-    // ─── Input ────────────────────────────────────────────────────────────────
+        // Add one half-tile border around the extremes
+        var ts = _floorLayer.TileSet.TileSize;
+        float hw = ts.X / 2f;
+        float hh = ts.Y / 2f;
+        minX -= hw;  maxX += hw;
+        minY -= hh;  maxY += hh;
+
+        float floorW = maxX - minX;
+        float floorH = maxY - minY;
+
+        Vector2 vpSize = GetViewportRect().Size;
+
+        // Zoom = how many world-units fit in one screen pixel (>1 = zoomed out)
+        // We want the floor to fill ~80% of the viewport to zoom in further
+        float margin = 0.8f;
+        float zoomX  = (vpSize.X * margin) / floorW;
+        float zoomY  = (vpSize.Y * margin) / floorH;
+        float zoom   = Mathf.Min(zoomX, zoomY);   // fit both dimensions
+
+        _camera.Zoom     = new Vector2(zoom, zoom);
+        _camera.Position = new Vector2((minX + maxX) / 2f, (minY + maxY) / 2f);
+
+        GD.Print($"Camera zoom={zoom:F3}  centre={_camera.Position}");
+    }
+
+
+    public override void _Process(double delta)
+    {
+        if (!_isPlacingItem || _previewItem == null) return;
+        if (_floorLayer == null || _floorLayer.TileSet == null) return; // safety guard
+
+        // GetLocalMousePosition() on the TileMapLayer is camera-agnostic —
+        // it returns the mouse in FLOOR LOCAL space, which LocalToMap expects.
+        Vector2 floorMouse = _floorLayer.GetLocalMousePosition();
+        Vector2I gridPos   = _floorLayer.LocalToMap(floorMouse);
+        _lastPreviewCell   = gridPos;
+
+        bool valid = CanPlaceItem(gridPos, _previewItem.GridSize);
+
+        // Snap preview sprite to tile center
+        _previewItem.Position = GridToScreen(gridPos);
+        _previewItem.ZIndex   = 500;   // always on top while dragging
+        _previewItem.SetPreview(true, valid);
+
+        // ── Click detection via hardware poll, not input events ───────────────
+        // Input.IsMouseButtonPressed bypasses the event system — no UI can block it.
+        bool mouseDown = Input.IsMouseButtonPressed(MouseButton.Left);
+        if (mouseDown && !_wasMouseDown)
+        {
+            if (valid)
+            {
+                TryPlacePreview(gridPos);   // places the item
+            }
+            // If invalid, do nothing (red highlight is already shown)
+        }
+        _wasMouseDown = mouseDown;
+    }
+
+    // ─── Grid math ────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Returns position in THIS node's local space for the centre of a grid cell.
+    /// Routes through world space so it's correct at any hierarchy depth.
+    /// </summary>
+    public Vector2 GridToScreen(Vector2I cell)
+    {
+        if (_floorLayer == null || _floorLayer.TileSet == null) return Vector2.Zero;
+        Vector2 floorLocal = _floorLayer.MapToLocal(cell);
+        Vector2 world      = _floorLayer.ToGlobal(floorLocal);
+        return ToLocal(world);
+    }
+
+    /// <summary>Read the actual painted cells from the TileMapLayer.</summary>
+    private void LoadValidCells()
+    {
+        _validCells.Clear();
+        if (_floorLayer == null || _floorLayer.TileSet == null) return;
+        foreach (var cell in _floorLayer.GetUsedCells())
+            _validCells.Add(cell);
+    }
+
+    public bool InBounds(Vector2I cell) => _validCells.Contains(cell);
+
+    // ─── Keyboard / right-click input (these are fine via _UnhandledInput) ────
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is InputEventMouseButton mouseBtn)
+        // Camera drag — only when NOT placing
+        if (!_isPlacingItem && @event is InputEventMouseButton mb)
         {
-            if (mouseBtn.ButtonIndex == MouseButton.Left)
+            if (mb.ButtonIndex == MouseButton.Left)
             {
-                if (mouseBtn.Pressed)
-                {
-                    if (_isPlacingItem && _previewItem != null)
-                    {
-                        Vector2I gridPos = ScreenToGrid(ToLocal(GetGlobalMousePosition()));
-                        TryPlacePreview(gridPos);
-                    }
-                    else
-                    {
-                        _isDragging = true;
-                    }
-                }
-                else
-                {
-                    _isDragging = false;
-                }
-            }
-            else if (mouseBtn.ButtonIndex == MouseButton.Right && mouseBtn.Pressed)
-            {
-                _previewItem?.Rotate90CW();
-                if (_previewItem != null)
-                    UpdatePreviewPosition(ToLocal(GetGlobalMousePosition()));
+                _isDraggingCamera = mb.Pressed;
+                if (mb.Pressed) _dragStart = mb.Position;
             }
         }
-        else if (@event is InputEventMouseMotion mouseMotion)
+        else if (!_isPlacingItem && @event is InputEventMouseMotion mm && _isDraggingCamera)
         {
-            if (_isPlacingItem && _previewItem != null)
+            if (_camera != null)
+                _camera.Position -= mm.Relative / _camera.Zoom.X;
+        }
+
+        // Keyboard shortcuts during placement
+        if (_isPlacingItem && @event is InputEventKey key && key.Pressed && !key.Echo)
+        {
+            if (key.Keycode == Key.R && _previewItem != null)
             {
-                UpdatePreviewPosition(ToLocal(GetGlobalMousePosition()));
+                _previewItem.Rotate90CW();
+                GetViewport().SetInputAsHandled();
             }
-            else if (_isDragging)
+            else if (key.Keycode == Key.Escape)
             {
-                _camera.Position -= mouseMotion.Relative * (1.0f / _camera.Zoom.X);
+                CancelPlacing();
+                GetViewport().SetInputAsHandled();
             }
+        }
+
+        // Right-click rotates during placement
+        if (_isPlacingItem && @event is InputEventMouseButton rmb &&
+            rmb.ButtonIndex == MouseButton.Right && rmb.Pressed && _previewItem != null)
+        {
+            _previewItem.Rotate90CW();
         }
     }
 
-    // ─── Placement preview ────────────────────────────────────────────────────
+    // ─── Placement API ────────────────────────────────────────────────────────
 
     public void BeginPlacingItem(string itemId)
     {
-        _previewItem?.QueueFree();
-        _previewItem = null;
+        CancelPlacing();   // clean up any previous preview
 
-        _pendingItemId = itemId;
         _isPlacingItem = true;
+        _wasMouseDown  = true;  // prevent immediate place on the same click that opened placement
 
         _previewItem = CreateItem(itemId);
+        if (_previewItem == null) { _isPlacingItem = false; return; }
+
         _previewItem.SetPreview(true, true);
         _itemContainer.AddChild(_previewItem);
-
-        UpdatePreviewPosition(ToLocal(GetGlobalMousePosition()));
+        GD.Print($"BeginPlacingItem: {itemId}");
     }
 
     public void CancelPlacing()
     {
-        _previewItem?.QueueFree();
-        _previewItem   = null;
+        if (_previewItem != null)
+        {
+            _previewItem.QueueFree();
+            _previewItem = null;
+        }
         _isPlacingItem = false;
-        _pendingItemId = "";
-    }
-
-    private void UpdatePreviewPosition(Vector2 localMousePos)
-    {
-        if (_previewItem == null) return;
-        Vector2I gridPos = ScreenToGrid(localMousePos);
-        bool valid = CanPlaceItem(gridPos, _previewItem.GridSize);
-        _previewItem.Position = GridToScreen(gridPos);
-        _previewItem.ZIndex   = (gridPos.X + gridPos.Y) * 10 + 1;
-        _previewItem.SetPreview(true, valid);
+        _wasMouseDown  = false;
     }
 
     private void TryPlacePreview(Vector2I gridPos)
@@ -177,13 +309,14 @@ public partial class IsometricRoom : Node2D
         if (_previewItem == null) return;
         if (!CanPlaceItem(gridPos, _previewItem.GridSize)) return;
 
+        // Detach from _itemContainer, place properly
         _previewItem.SetPreview(false);
         _itemContainer.RemoveChild(_previewItem);
 
-        var placed     = _previewItem;
-        _previewItem   = null;
+        var placed   = _previewItem;
+        _previewItem = null;
         _isPlacingItem = false;
-        _pendingItemId = "";
+        _wasMouseDown  = false;
 
         PlaceItem(placed, gridPos);
     }
@@ -194,30 +327,37 @@ public partial class IsometricRoom : Node2D
     {
         if (!ItemRegistry.Instance.Items.TryGetValue(itemId, out var def))
         {
-            GD.PrintErr($"ItemRegistry: unknown item id '{itemId}'");
-            return new IsometricItem();
+            GD.PrintErr($"ItemRegistry: unknown id '{itemId}'");
+            return null;
         }
+
+        IsometricItem item;
 
         var scene = GD.Load<PackedScene>(def.ScenePath);
-        if (scene == null)
+        if (scene != null)
         {
-            GD.PrintErr($"Could not load scene: {def.ScenePath}");
-            return new IsometricItem();
+            item = scene.Instantiate<IsometricItem>();
+        }
+        else
+        {
+            // Desk.tscn missing — create directly
+            item = new IsometricItem();
         }
 
-        var item = scene.Instantiate<IsometricItem>();
         item.BaseGridSize = def.GridSize;
 
-        var ts = _floorLayer.TileSet?.TileSize ?? new Vector2I(128, 64);
-        item.TileSize = new Vector2(ts.X, ts.Y);
+        var tileSize = _floorLayer.TileSet?.TileSize ?? new Vector2I(128, 64);
+        item.TileSize = new Vector2(tileSize.X, tileSize.Y);
 
-        item.SetRotationTextures(
-            GD.Load<Texture2D>(def.TexNWPath),
-            GD.Load<Texture2D>(def.TexNEPath),
-            GD.Load<Texture2D>(def.TexSEPath),
-            GD.Load<Texture2D>(def.TexSWPath)
-        );
+        var nw = GD.Load<Texture2D>(def.TexNWPath);
+        var ne = GD.Load<Texture2D>(def.TexNEPath);
+        var se = GD.Load<Texture2D>(def.TexSEPath);
+        var sw = GD.Load<Texture2D>(def.TexSWPath);
 
+        if (nw == null && ne == null && se == null && sw == null)
+            GD.PrintErr($"No textures loaded for '{itemId}' — paths: NE={def.TexNEPath}");
+
+        item.SetRotationTextures(nw, ne, se, sw);
         return item;
     }
 
@@ -228,14 +368,18 @@ public partial class IsometricRoom : Node2D
         if (!CanPlaceItem(gridPos, item.GridSize)) return false;
 
         for (int x = 0; x < item.GridSize.X; x++)
-            for (int y = 0; y < item.GridSize.Y; y++)
-                _occupiedCells[ToIdx(gridPos.X + x), ToIdx(gridPos.Y + y)] = true;
+        for (int y = 0; y < item.GridSize.Y; y++)
+            _occupiedCells.Add(new Vector2I(gridPos.X + x, gridPos.Y + y));
 
         _itemContainer.AddChild(item);
         item.Position = GridToScreen(gridPos);
-        item.ZIndex   = (gridPos.X + gridPos.Y) * 10;
+
+        // Z-Index is handled automatically by _itemContainer.YSortEnabled = true
+        // and _itemContainer.ZIndex = 2. We don't need manual ZAsRelative hacks.
+
         _placedItems[gridPos] = item;
 
+        GD.Print($"Placed '{item.ItemName}' at cell {gridPos}");
         UpdateHighlights();
         item.PlayBounce();
         return true;
@@ -243,13 +387,12 @@ public partial class IsometricRoom : Node2D
 
     public bool CanPlaceItem(Vector2I pos, Vector2I size)
     {
-        // Check all cells the item would occupy
         for (int x = 0; x < size.X; x++)
         for (int y = 0; y < size.Y; y++)
         {
             var cell = new Vector2I(pos.X + x, pos.Y + y);
             if (!InBounds(cell)) return false;
-            if (_occupiedCells[ToIdx(cell.X), ToIdx(cell.Y)]) return false;
+            if (_occupiedCells.Contains(cell)) return false;
         }
         return true;
     }
@@ -257,8 +400,8 @@ public partial class IsometricRoom : Node2D
     public void SpawnItem(string itemId, Vector2I gridPos)
     {
         var item = CreateItem(itemId);
-        if (!PlaceItem(item, gridPos))
-            item.QueueFree();
+        if (item == null || !PlaceItem(item, gridPos))
+            item?.QueueFree();
     }
 
     // ─── Edit mode ────────────────────────────────────────────────────────────
@@ -281,26 +424,24 @@ public partial class IsometricRoom : Node2D
         float hw = ts.X / 2f;
         float hh = ts.Y / 2f;
 
-        for (int cx = -GridHalf; cx <= GridHalf; cx++)
-        for (int cy = -GridHalf; cy <= GridHalf; cy++)
+        foreach (var cell in _validCells)
         {
-            var cell    = new Vector2I(cx, cy);
-            var center  = GridToScreen(cell);
-            bool occupied = _occupiedCells[ToIdx(cx), ToIdx(cy)];
+            var center   = GridToScreen(cell);
+            bool occupied = _occupiedCells.Contains(cell);
 
             var poly = new Polygon2D
             {
                 Polygon = new[]
                 {
-                    center + new Vector2(0,   -hh),
-                    center + new Vector2(hw,    0),
-                    center + new Vector2(0,    hh),
-                    center + new Vector2(-hw,   0),
+                    center + new Vector2(   0, -hh),
+                    center + new Vector2(  hw,   0),
+                    center + new Vector2(   0,  hh),
+                    center + new Vector2( -hw,   0),
                 },
                 Color  = occupied
-                    ? new Color(1f, 0.2f, 0.2f, 0.4f)
-                    : new Color(0.2f, 0.6f, 1f,  0.3f),
-                ZIndex = 1,
+                    ? new Color(1f, 0.2f, 0.2f, 0.5f)
+                    : new Color(0.2f, 0.7f, 1f, 0.3f),
+                ZIndex = 2,
             };
             AddChild(poly);
             _highlights.Add(poly);

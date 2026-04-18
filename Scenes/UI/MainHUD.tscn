@@ -6,7 +6,7 @@
 layout_mode = 3
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 42.0
+offset_bottom = 64.0
 grow_horizontal = 2
 
 [node name="BgStrip" type="ColorRect" parent="Header"]
@@ -30,7 +30,7 @@ theme_override_constants/separation = 8
 alignment = 1
 
 [node name="CashPill" type="PanelContainer" parent="Header/PillContainer"]
-custom_minimum_size = Vector2(110, 30)
+custom_minimum_size = Vector2(160, 44)
 layout_mode = 2
 
 [node name="HBox" type="HBoxContainer" parent="Header/PillContainer/CashPill"]
@@ -41,15 +41,15 @@ alignment = 1
 [node name="Icon" type="Label" parent="Header/PillContainer/CashPill/HBox"]
 layout_mode = 2
 text = "💰"
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 18
 
 [node name="Amount" type="Label" parent="Header/PillContainer/CashPill/HBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 18
 text = "$1,000"
 
 [node name="CHDPill" type="PanelContainer" parent="Header/PillContainer"]
-custom_minimum_size = Vector2(120, 30)
+custom_minimum_size = Vector2(170, 44)
 layout_mode = 2
 
 [node name="HBox" type="HBoxContainer" parent="Header/PillContainer/CHDPill"]
@@ -60,15 +60,15 @@ alignment = 1
 [node name="Icon" type="Label" parent="Header/PillContainer/CHDPill/HBox"]
 layout_mode = 2
 text = "💎"
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 18
 
 [node name="Amount" type="Label" parent="Header/PillContainer/CHDPill/HBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 18
 text = "0 CHD"
 
 [node name="LevelPill" type="PanelContainer" parent="Header/PillContainer"]
-custom_minimum_size = Vector2(72, 30)
+custom_minimum_size = Vector2(100, 44)
 layout_mode = 2
 
 [node name="HBox" type="HBoxContainer" parent="Header/PillContainer/LevelPill"]
@@ -77,5 +77,5 @@ alignment = 1
 
 [node name="Label" type="Label" parent="Header/PillContainer/LevelPill/HBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 18
 text = "LVL 1"
