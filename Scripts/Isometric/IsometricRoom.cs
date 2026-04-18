@@ -32,11 +32,11 @@ public partial class IsometricRoom : Node2D
         _camera = GetNode<Camera2D>("Camera2D");
         _occupiedCells = new bool[GridSize.X, GridSize.Y];
 
-        // Load available textures (using our pixel_desk.png as fallback for all directions)
-        _deskTexNW = GD.Load<Texture2D>("res://Sprites/pixel_desk.png");
-        _deskTexNE = _deskTexNW;
-        _deskTexSE = _deskTexNW;
-        _deskTexSW = _deskTexNW;
+        // Load oriented textures provided by remote
+        _deskTexNW = GD.Load<Texture2D>("res://Sprites/pixel_desk_nw.png");
+        _deskTexNE = GD.Load<Texture2D>("res://Sprites/pixel_desk_ne.png");
+        _deskTexSE = GD.Load<Texture2D>("res://Sprites/pixel_desk_se.png");
+        _deskTexSW = GD.Load<Texture2D>("res://Sprites/pixel_desk_sw.png");
 
         GenerateFloor();
 
