@@ -1,0 +1,74 @@
+[gd_scene load_steps=2 format=3 uid="uid://mainhud"]
+
+[node name="MainHUD" type="CanvasLayer"]
+
+[node name="Header" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 80.0
+grow_horizontal = 2
+
+[node name="PillContainer" type="HBoxContainer" parent="Header"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -20.0
+offset_right = 300.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="CashPill" type="PanelContainer" parent="Header/PillContainer"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="Header/PillContainer/CashPill"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Icon" type="Label" parent="Header/PillContainer/CashPill/HBox"]
+layout_mode = 2
+text = "💰"
+
+[node name="Amount" type="Label" parent="Header/PillContainer/CashPill/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "$1,000"
+
+[node name="CHDPill" type="PanelContainer" parent="Header/PillContainer"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="Header/PillContainer/CHDPill"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Icon" type="Label" parent="Header/PillContainer/CHDPill/HBox"]
+layout_mode = 2
+text = "💎"
+
+[node name="Amount" type="Label" parent="Header/PillContainer/CHDPill/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "0 CHD"
+
+[node name="LevelPill" type="PanelContainer" parent="Header/PillContainer"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="Header/PillContainer/LevelPill"]
+layout_mode = 2
+alignment = 1
+
+[node name="Label" type="Label" parent="Header/PillContainer/LevelPill/HBox"]
+layout_mode = 2
+text = "LVL 1"
