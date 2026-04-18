@@ -1,27 +1,25 @@
-[gd_scene load_steps=6 format=3 uid="uid://main"]
+[gd_scene load_steps=7 format=3 uid="uid://main"]
 
 [ext_resource type="Script" path="res://Scripts/Main.cs" id="1_main"]
 [ext_resource type="PackedScene" uid="uid://mainhud" path="res://Scenes/UI/MainHUD.tscn" id="2_hud"]
 [ext_resource type="PackedScene" uid="uid://isometricroom" path="res://Scenes/Home/IsometricRoom.tscn" id="3_room"]
 [ext_resource type="PackedScene" uid="uid://shopdrawer" path="res://Scenes/UI/ShopDrawer.tscn" id="4_shop"]
 [ext_resource type="PackedScene" uid="uid://workview" path="res://Scenes/Work/WorkView.tscn" id="5_work"]
+[ext_resource type="PackedScene" uid="uid://bottommenu" path="res://Scenes/UI/BottomMenu.tscn" id="6_menu"]
 
-[node name="Main" type="Control"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Main" type="Node2D"]
 script = ExtResource("1_main")
 
-[node name="Background" type="ColorRect" parent="."]
-layout_mode = 1
+[node name="Environment" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Background" type="ColorRect" parent="Environment"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 color = Color(0.05, 0.05, 0.07, 1)
 
 [node name="IsometricRoom" parent="." instance=ExtResource("3_room")]
@@ -38,24 +36,4 @@ visible = false
 [node name="WorkView" parent="Views" instance=ExtResource("5_work")]
 visible = false
 
-[node name="Navigation" type="CanvasLayer" parent="."]
-
-[node name="HBox" type="HBoxContainer" parent="Navigation"]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -300.0
-offset_top = 100.0
-offset_bottom = 160.0
-grow_horizontal = 0
-theme_override_constants/separation = 10
-
-[node name="WorkBtn" type="Button" parent="Navigation/HBox"]
-custom_minimum_size = Vector2(80, 0)
-layout_mode = 2
-text = "💼 WORK"
-
-[node name="ShopBtn" type="Button" parent="Navigation/HBox"]
-custom_minimum_size = Vector2(80, 0)
-layout_mode = 2
-text = "📦 SHOP"
+[node name="BottomMenu" parent="." instance=ExtResource("6_menu")]

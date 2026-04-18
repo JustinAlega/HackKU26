@@ -5,6 +5,7 @@ public partial class IsometricItem : Sprite2D
 {
     [Export] public string ItemName { get; set; } = "Furniture";
     [Export] public Vector2I GridSize { get; set; } = new Vector2I(1, 1);
+    public bool IsPreview { get; private set; } = false;
 
     private Tween _bounceTween;
 
@@ -14,6 +15,8 @@ public partial class IsometricItem : Sprite2D
 
     public void PlayBounce()
     {
+        if (IsPreview) return; // Don't bounce while dragging
+
         if (_bounceTween != null && _bounceTween.IsRunning())
             _bounceTween.Kill();
 
@@ -37,6 +40,19 @@ public partial class IsometricItem : Sprite2D
                 GD.Print($"Clicked on {ItemName}");
                 GetViewport().SetInputAsHandled();
             }
+        }
+    }
+
+    public void SetPreview(bool active, bool isValid = true)
+    {
+        IsPreview = active;
+        if (active)
+        {
+            SelfModulate = isValid ? new Color(0.5f, 1.0f, 0.5f, 0.6f) : new Color(1.0f, 0.3f, 0.3f, 0.6f);
+        }
+        else
+        {
+            SelfModulate = new Color(1, 1, 1, 1);
         }
     }
 }
