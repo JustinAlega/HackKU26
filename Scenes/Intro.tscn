@@ -1,0 +1,105 @@
+[gd_scene format=3 uid="uid://introhackku26sc"]
+
+[ext_resource type="Script" uid="uid://dintrohackku26aa" path="res://Scripts/Intro.cs" id="1_intro"]
+
+[node name="Intro" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_intro")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.08, 0.08, 0.13, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="Title" type="Label" parent="Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 52
+text = "HackKU26"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Center/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.7, 0.85, 1)
+theme_override_font_sizes/font_size = 20
+text = "Choose a save slot"
+horizontal_alignment = 1
+
+[node name="SlotRow" type="HBoxContainer" parent="Center/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Slot1" type="Button" parent="Center/VBox/SlotRow"]
+custom_minimum_size = Vector2(140, 52)
+layout_mode = 2
+text = "Slot 1"
+theme_override_font_sizes/font_size = 18
+
+[node name="Slot2" type="Button" parent="Center/VBox/SlotRow"]
+custom_minimum_size = Vector2(140, 52)
+layout_mode = 2
+text = "Slot 2"
+theme_override_font_sizes/font_size = 18
+
+[node name="Slot3" type="Button" parent="Center/VBox/SlotRow"]
+custom_minimum_size = Vector2(140, 52)
+layout_mode = 2
+text = "Slot 3"
+theme_override_font_sizes/font_size = 18
+
+[node name="DeleteRow" type="HBoxContainer" parent="Center/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Del1" type="Button" parent="Center/VBox/DeleteRow"]
+custom_minimum_size = Vector2(140, 36)
+layout_mode = 2
+text = "Delete 1"
+theme_override_font_sizes/font_size = 14
+
+[node name="Del2" type="Button" parent="Center/VBox/DeleteRow"]
+custom_minimum_size = Vector2(140, 36)
+layout_mode = 2
+text = "Delete 2"
+theme_override_font_sizes/font_size = 14
+
+[node name="Del3" type="Button" parent="Center/VBox/DeleteRow"]
+custom_minimum_size = Vector2(140, 36)
+layout_mode = 2
+text = "Delete 3"
+theme_override_font_sizes/font_size = 14
+
+[node name="ConfirmDelete" type="ConfirmationDialog" parent="."]
+title = "Delete save?"
+dialog_text = "Delete this save slot? This cannot be undone."
+ok_button_text = "Delete"
+
+[node name="StatusLabel" type="Label" parent="Center/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.75, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1

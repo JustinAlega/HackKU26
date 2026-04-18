@@ -41,6 +41,12 @@ public partial class GameState : Node
     public string WalletAddress { get; set; } = "";
     public string WalletSeed { get; set; } = ""; // Note: For demo purposes only
 
+    /// <summary>1–3 when playing from a save slot; set on Intro.</summary>
+    public int ActiveSaveSlot { get; set; }
+
+    /// <summary>Filled by Intro before Main loads; consumed in Main._Ready.</summary>
+    public GameSaveData PendingLoad { get; set; }
+
     public override void _Ready()
     {
         Instance = this;
@@ -87,18 +93,20 @@ public partial class GameState : Node
         return (Burnout + burnoutCost <= 100.0f);
     }
 
-    public void StartShift(float durationInHours, long reward, float burnoutCost)
+    /// <returns>False if already in a shift or burnout blocks this action.</returns>
+    public bool TryStartShift(float durationInHours, long reward, float burnoutCost)
     {
-        if (_fastForwardTarget > 0) return; // Prevent double jumping
-        if (!CanTakeShift(burnoutCost)) return; // Prevent over-working
+        if (_fastForwardTarget > 0) return false;
+        if (!CanTakeShift(burnoutCost)) return false;
 
         GD.Print($"Starting {durationInHours}h shift for ${reward} (Costs {burnoutCost} Burnout)");
-        
+
         Burnout = Mathf.Clamp(Burnout + burnoutCost, 0f, 100f);
         EmitSignal(SignalName.BurnoutChanged, Burnout);
 
         _pendingShiftReward = reward;
         _fastForwardTarget = ClockTimeInHours + durationInHours;
+        return true;
     }
 
     public void AddCash(long amount)
@@ -134,4 +142,74 @@ public partial class GameState : Node
     }
 
     [Signal] public delegate void CashChangedEventHandler(long newAmount);
+
+    public void ResetToDefaults()
+    {
+        Cash = 1000;
+        ChdBalance = 0;
+        PlayerName = "Junior Dev";
+        Level = 1;
+        RewardMultiplier = 1.0f;
+        CurrentDay = 1;
+        ClockTimeInHours = 8.0f;
+        Burnout = 0;
+        Certifications.Clear();
+        Inventory.Clear();
+        WalletAddress = "";
+        WalletSeed = "";
+        _fastForwardTarget = -1f;
+        _pendingShiftReward = 0;
+        EmitSignal(SignalName.CashChanged, Cash);
+        EmitSignal(SignalName.TimeChanged, CurrentDay, ClockTimeInHours);
+        EmitSignal(SignalName.BurnoutChanged, Burnout);
+        EmitSignal(SignalName.InventoryChanged);
+    }
+
+    public void ApplySaveData(GameSaveData s)
+    {
+        if (s == null) return;
+        Cash = s.Cash;
+        ChdBalance = s.ChdBalance;
+        PlayerName = s.PlayerName ?? "Junior Dev";
+        Level = s.Level;
+        RewardMultiplier = s.RewardMultiplier;
+        CurrentDay = s.CurrentDay;
+        ClockTimeInHours = s.ClockTimeInHours;
+        Burnout = s.Burnout;
+        Certifications = s.Certifications ?? new System.Collections.Generic.List<string>();
+        Inventory = s.Inventory ?? new System.Collections.Generic.List<string>();
+        WalletAddress = s.WalletAddress ?? "";
+        WalletSeed = s.WalletSeed ?? "";
+        _fastForwardTarget = s.ShiftEndHour;
+        _pendingShiftReward = s.PendingShiftReward;
+        EmitSignal(SignalName.CashChanged, Cash);
+        EmitSignal(SignalName.TimeChanged, CurrentDay, ClockTimeInHours);
+        EmitSignal(SignalName.BurnoutChanged, Burnout);
+        EmitSignal(SignalName.InventoryChanged);
+    }
+
+    public GameSaveData BuildSaveData(Godot.Node roomNode)
+    {
+        var room = roomNode as IsometricRoom;
+        var furniture = room != null ? room.GetFurnitureForSave() : new System.Collections.Generic.List<FurnitureSaveEntry>();
+        return new GameSaveData
+        {
+            Format = 1,
+            Cash = Cash,
+            ChdBalance = ChdBalance,
+            PlayerName = PlayerName,
+            Level = Level,
+            RewardMultiplier = RewardMultiplier,
+            CurrentDay = CurrentDay,
+            ClockTimeInHours = ClockTimeInHours,
+            Burnout = Burnout,
+            Certifications = new System.Collections.Generic.List<string>(Certifications),
+            Inventory = new System.Collections.Generic.List<string>(Inventory),
+            WalletAddress = WalletAddress,
+            WalletSeed = WalletSeed,
+            ShiftEndHour = _fastForwardTarget,
+            PendingShiftReward = _pendingShiftReward,
+            Furniture = furniture,
+        };
+    }
 }

@@ -3,6 +3,9 @@ using System;
 
 public partial class IsometricItem : Sprite2D
 {
+    /// <summary>Registry id (e.g. desk) for save/load.</summary>
+    public string ItemId { get; set; } = "";
+
     [Export] public string ItemName { get; set; } = "Furniture";
 
     // Base grid size for rotation 0 (NW). When rotated 90/270 degrees X and Y swap.

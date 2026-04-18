@@ -8,6 +8,8 @@ public partial class MainHUD : CanvasLayer
     private Label _levelLabel;
     private Label _timeLabel;
     private ProgressBar _burnoutBar;
+    private Label _nameLabel;
+    private Button _saveQuitBtn;
 
     public override void _Ready()
     {
@@ -16,9 +18,60 @@ public partial class MainHUD : CanvasLayer
         _levelLabel= GetNode<Label>("Header/PillContainer/LevelPill/HBox/Label");
         _timeLabel = GetNode<Label>("Header/PillContainer/TimePill/HBox/Amount");
         _burnoutBar= GetNode<ProgressBar>("PortraitMargin/VBox/BurnoutContainer/BurnoutBar");
+        _nameLabel = GetNode<Label>("PortraitMargin/VBox/ProfileBox/HBox/NameLabel");
+        _saveQuitBtn = GetNode<Button>("TopLeft/SaveQuitBtn");
+        _saveQuitBtn.Pressed += OnSaveAndQuitPressed;
+        UpdateSaveButtonState();
 
         // Wait a small frame for GameState singleton if needed
         CallDeferred(nameof(InitConnections));
+    }
+
+    private void UpdateSaveButtonState()
+    {
+        int s = GameState.Instance.ActiveSaveSlot;
+        _saveQuitBtn.Disabled = s is < 1 or > 3;
+ }
+
+    private async void OnSaveAndQuitPressed()
+    {
+        int slot = GameState.Instance.ActiveSaveSlot;
+        if (slot is < 1 or > 3) return;
+
+        var main = GetTree().CurrentScene as Main;
+        if (main == null) return;
+
+        _saveQuitBtn.Disabled = true;
+        _saveQuitBtn.Text = "Saving...";
+
+        var room = main.GetNode<IsometricRoom>("IsometricRoom");
+        var data = GameState.Instance.BuildSaveData(room);
+        bool ok = await SaveApi.SaveSlotAsync(slot, data);
+
+        _saveQuitBtn.Text = "Save & menu";
+        UpdateSaveButtonState();
+
+        if (!ok)
+        {
+            if (SaveApi.UseBackend)
+                GD.PrintErr("Save failed — backend POST did not succeed. Check server and HACKKU_SAVE_API.");
+            else
+                GD.PrintErr("Save failed — could not write local save file.");
+            return;
+        }
+
+        GetTree().ChangeSceneToFile("res://Scenes/Intro.tscn");
+    }
+
+    public void RefreshAll()
+    {
+        if (GameState.Instance == null) return;
+        UpdateCash(GameState.Instance.Cash);
+        UpdateTime(GameState.Instance.CurrentDay, GameState.Instance.ClockTimeInHours);
+        UpdateBurnout(GameState.Instance.Burnout);
+        UpdateOtherStats();
+        _nameLabel.Text = GameState.Instance.PlayerName;
+        UpdateSaveButtonState();
     }
 
     private void InitConnections()

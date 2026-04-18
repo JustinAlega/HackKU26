@@ -358,6 +358,8 @@ public partial class IsometricRoom : Node2D
             GD.PrintErr($"No textures loaded for '{itemId}' — paths: NE={def.TexNEPath}");
 
         item.SetRotationTextures(nw, ne, se, sw);
+        item.ItemId = itemId;
+        item.ItemName = def.DisplayName;
         return item;
     }
 
@@ -412,6 +414,57 @@ public partial class IsometricRoom : Node2D
         GD.Print($"Edit Mode: {IsEditMode}");
         if (!IsEditMode) CancelPlacing();
         UpdateHighlights();
+    }
+
+    // ─── Save / load ───────────────────────────────────────────────────────────
+
+    public System.Collections.Generic.List<FurnitureSaveEntry> GetFurnitureForSave()
+    {
+        var list = new System.Collections.Generic.List<FurnitureSaveEntry>();
+        var seen = new System.Collections.Generic.HashSet<IsometricItem>();
+        foreach (var kv in _placedItems)
+        {
+            var item = kv.Value;
+            if (!seen.Add(item)) continue;
+            list.Add(new FurnitureSaveEntry
+            {
+                Id = item.ItemId,
+                X = kv.Key.X,
+                Y = kv.Key.Y,
+                Rot = item.RotationIndex,
+            });
+        }
+        return list;
+    }
+
+    public void ClearAllPlacedFurniture()
+    {
+        CancelPlacing();
+        foreach (Node c in _itemContainer.GetChildren())
+            c.QueueFree();
+        _occupiedCells.Clear();
+        _placedItems.Clear();
+        UpdateHighlights();
+    }
+
+    public void LoadFurnitureFromSave(System.Collections.Generic.IReadOnlyList<FurnitureSaveEntry> entries)
+    {
+        if (_floorLayer == null) return;
+        ClearAllPlacedFurniture();
+        if (entries == null) return;
+        foreach (var e in entries)
+        {
+            if (string.IsNullOrEmpty(e.Id)) continue;
+            var item = CreateItem(e.Id);
+            if (item == null) continue;
+            item.RotationIndex = e.Rot;
+            var cell = new Vector2I(e.X, e.Y);
+            if (!PlaceItem(item, cell))
+            {
+                item.QueueFree();
+                GD.PrintErr($"LoadFurniture: could not place '{e.Id}' at {cell}");
+            }
+        }
     }
 
     private void UpdateHighlights()

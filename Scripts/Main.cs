@@ -12,10 +12,23 @@ public partial class Main : Node2D
 	{
 		GD.Print("Main Scene Ready");
 
+		_room = GetNode<IsometricRoom>("IsometricRoom");
+
+		// Running Main directly from the editor skips Intro — default to slot 1 for Save.
+		if (GameState.Instance.ActiveSaveSlot is < 1 or > 3)
+			GameState.Instance.ActiveSaveSlot = 1;
+
+		if (GameState.Instance.PendingLoad != null)
+		{
+			var load = GameState.Instance.PendingLoad;
+			GameState.Instance.PendingLoad = null;
+			GameState.Instance.ApplySaveData(load);
+			_room.LoadFurnitureFromSave(load.Furniture);
+		}
+
 		_shopDrawer    = GetNode<ShopDrawer>("ShopDrawer");
 		_viewContainer = GetNode<CanvasLayer>("Views");
 		_workView      = GetNode<WorkView>("Views/WorkView");
-		_room          = GetNode<IsometricRoom>("IsometricRoom");
 
 		// Wire the shop drawer so Place buttons can talk to the room
 		_shopDrawer.Initialize(_room);
@@ -41,6 +54,8 @@ public partial class Main : Node2D
 		};
 
 		InitializeGame();
+
+		GetNode<MainHUD>("HUD").RefreshAll();
 	}
 
 	private async void InitializeGame()

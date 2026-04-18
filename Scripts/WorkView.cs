@@ -70,6 +70,9 @@ public partial class WorkView : Control
         _halfDayBtn.Text = canHalf ? "Half Day (4 hrs)\n+25 Burn  | +$200" : "MAX BURNOUT";
         _fullDayBtn.Text = canFull ? "Full Day (8 hrs)\n+50 Burn  | +$500" : "MAX BURNOUT";
         _overtimeBtn.Text = canOver ? "Overtime (12 hrs)\n+80 Burn  | +$1000" : "MAX BURNOUT";
+        _halfDayBtn.Disabled = !canHalf;
+        _fullDayBtn.Disabled = !canFull;
+        _overtimeBtn.Disabled = !canOver;
     }
 
     public void Close()
@@ -79,14 +82,14 @@ public partial class WorkView : Control
 
     private void StartShift(float hours, long basePay, float burnoutCost, string overlayMsg = "WORKING...")
     {
-        // Apply level/comfort multiplier if we want to later
         long finalPay = (long)(basePay * GameState.Instance.RewardMultiplier);
+
+        if (!GameState.Instance.TryStartShift(hours, finalPay, burnoutCost))
+            return;
 
         _workingOverlayLabel.Text = overlayMsg;
         _workingOverlay.Visible = true;
-        GetNode<Control>("Panel").Visible = false; // Hide menu options while working
-        
-        GameState.Instance.StartShift(hours, finalPay, burnoutCost);
+        GetNode<Control>("Panel").Visible = false;
     }
 
     private void OnShiftCompleted(long payout)
