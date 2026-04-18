@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3 uid="uid://shopdrawer"]
 
-[ext_resource type="Script" path="res://Scripts/UI/ShopDrawer.cs" id="1_drawer"]
+[ext_resource type="Script" uid="uid://l60ao15e4iov" path="res://Scripts/UI/ShopDrawer.cs" id="1_drawer"]
 
 [node name="ShopMenu" type="Control"]
 script = ExtResource("1_drawer")

@@ -106,7 +106,7 @@ def delete_save(
     player_id: str,
     slot: int,
     x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
-) -> dict[str, bool]:
+) -> Dict[str, Any]:
     _require_key(x_api_key)
     if slot not in (1, 2, 3):
         raise HTTPException(status_code=400, detail="slot must be 1, 2, or 3")

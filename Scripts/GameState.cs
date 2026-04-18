@@ -19,6 +19,8 @@ public partial class GameState : Node
     private long _pendingShiftReward = 0;
     private float _timeMultipler = 40.0f; // How fast time spins during a shift (hours per second)
     public bool HasWorkedToday { get; set; } = false;
+
+    public bool IsShiftInProgress => _fastForwardTarget > 0;
     
     // ─── Burnout Mechanics ──────────────────────────────────────────────────
     public float Burnout { get; set; } = 0.0f; // 0 to 100
@@ -188,6 +190,7 @@ public partial class GameState : Node
         CurrentDay = 1;
         ClockTimeInHours = 8.0f;
         Burnout = 0;
+        HasWorkedToday = false;
         Certifications.Clear();
         Inventory.Clear();
         WalletAddress = "";
@@ -211,6 +214,7 @@ public partial class GameState : Node
         CurrentDay = s.CurrentDay;
         ClockTimeInHours = s.ClockTimeInHours;
         Burnout = s.Burnout;
+        HasWorkedToday = s.HasWorkedToday;
         Certifications = s.Certifications ?? new System.Collections.Generic.List<string>();
         Inventory = s.Inventory ?? new System.Collections.Generic.List<string>();
         WalletAddress = s.WalletAddress ?? "";
@@ -238,6 +242,7 @@ public partial class GameState : Node
             CurrentDay = CurrentDay,
             ClockTimeInHours = ClockTimeInHours,
             Burnout = Burnout,
+            HasWorkedToday = HasWorkedToday,
             Certifications = new System.Collections.Generic.List<string>(Certifications),
             Inventory = new System.Collections.Generic.List<string>(Inventory),
             WalletAddress = WalletAddress,

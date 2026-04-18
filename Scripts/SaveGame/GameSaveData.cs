@@ -16,6 +16,8 @@ public class GameSaveData
 	[JsonProperty("clockTimeInHours")] public float ClockTimeInHours { get; set; } = 8f;
 	[JsonProperty("burnout")] public float Burnout { get; set; }
 
+	[JsonProperty("hasWorkedToday")] public bool HasWorkedToday { get; set; }
+
 	[JsonProperty("certifications")] public List<string> Certifications { get; set; } = new();
 	[JsonProperty("inventory")] public List<string> Inventory { get; set; } = new();
 

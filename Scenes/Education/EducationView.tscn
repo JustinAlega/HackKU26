@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3 uid="uid://educationview"]
 
-[ext_resource type="Script" path="res://Scripts/EducationView.cs" id="1_edu"]
+[ext_resource type="Script" uid="uid://cbwddk1a0yd03" path="res://Scripts/EducationView.cs" id="1_edu"]
 
 [node name="EducationView" type="Control"]
 layout_mode = 3

@@ -6,6 +6,7 @@ public partial class WorkView : Control
     private Button _halfDayBtn;
     private Button _fullDayBtn;
     private Button _overtimeBtn;
+    private Button _endDayBtn;
     private Button _closeBtn;
     private ColorRect _workingOverlay;
     private Label _workingOverlayLabel;
@@ -17,7 +18,8 @@ public partial class WorkView : Control
         _halfDayBtn = GetNode<Button>("Panel/Margin/VBox/ShiftList/HalfDayBtn");
         _fullDayBtn = GetNode<Button>("Panel/Margin/VBox/ShiftList/FullDayBtn");
         _overtimeBtn = GetNode<Button>("Panel/Margin/VBox/ShiftList/OvertimeBtn");
-        
+        _endDayBtn = GetNode<Button>("Panel/Margin/VBox/ShiftList/EndDayBtn");
+
         _closeBtn = GetNode<Button>("Panel/Margin/VBox/Header/CloseBtn");
         _workingOverlay = GetNode<ColorRect>("WorkingOverlay");
         _workingOverlayLabel = GetNode<Label>("WorkingOverlay/Label");
@@ -25,7 +27,8 @@ public partial class WorkView : Control
         _halfDayBtn.Pressed += () => StartShift(4f, 200, 25f);
         _fullDayBtn.Pressed += () => StartShift(8f, 500, 50f);
         _overtimeBtn.Pressed += () => StartShift(12f, 1000, 80f);
-        
+        _endDayBtn.Pressed += OnEndDayPressed;
+
         _closeBtn.Pressed += Close;
 
         // Listen for shift completion or new day to refresh visibility
@@ -72,8 +75,14 @@ public partial class WorkView : Control
         UpdateShiftButton(_fullDayBtn, 8f, 50f, 500, hasWorked, currentHour); 
         UpdateShiftButton(_overtimeBtn, 12f, 80f, 1000, hasWorked, currentHour);
 
-        // "Rest for the Day" is always available unless working
-        _endDayBtn.Disabled = false;
+        _endDayBtn.Disabled = GameState.Instance.IsShiftInProgress;
+    }
+
+    private void OnEndDayPressed()
+    {
+        if (GameState.Instance.IsShiftInProgress) return;
+        GameState.Instance.EndDay();
+        RefreshButtons();
     }
 
     private void UpdateShiftButton(Button btn, float hrs, float burnout, long pay, bool hasWorked, float currentHour)
