@@ -1,6 +1,24 @@
-[gd_scene load_steps=2 format=3 uid="uid://mainhud"]
+[gd_scene load_steps=5 format=3 uid="uid://mainhud"]
+
+[ext_resource type="Script" path="res://Scripts/UI/MainHUD.cs" id="1_mainhud"]
+[ext_resource type="Texture2D" uid="uid://djmvw28kqtxk4" path="res://Sprites/level1chud.png" id="1_portrait"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
+bg_color = Color(0.15, 0.15, 0.15, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
+bg_color = Color(0.85, 0.2, 0.2, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [node name="MainHUD" type="CanvasLayer"]
+script = ExtResource("1_mainhud")
 
 [node name="Header" type="Control" parent="."]
 layout_mode = 3
@@ -28,6 +46,25 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 8
 alignment = 1
+
+[node name="TimePill" type="PanelContainer" parent="Header/PillContainer"]
+custom_minimum_size = Vector2(200, 44)
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="Header/PillContainer/TimePill"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Icon" type="Label" parent="Header/PillContainer/TimePill/HBox"]
+layout_mode = 2
+text = "🕒"
+theme_override_font_sizes/font_size = 18
+
+[node name="Amount" type="Label" parent="Header/PillContainer/TimePill/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Day 1 - 08:00 AM"
 
 [node name="CashPill" type="PanelContainer" parent="Header/PillContainer"]
 custom_minimum_size = Vector2(160, 44)
@@ -79,3 +116,57 @@ alignment = 1
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "LVL 1"
+
+[node name="PortraitMargin" type="MarginContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -300.0
+offset_bottom = 300.0
+grow_horizontal = 0
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 32
+
+[node name="VBox" type="VBoxContainer" parent="PortraitMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ProfileBox" type="PanelContainer" parent="PortraitMargin/VBox"]
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="PortraitMargin/VBox/ProfileBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TextureRect" type="TextureRect" parent="PortraitMargin/VBox/ProfileBox/HBox"]
+custom_minimum_size = Vector2(180, 180)
+layout_mode = 2
+texture = ExtResource("1_portrait")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameLabel" type="Label" parent="PortraitMargin/VBox/ProfileBox/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Junior Dev"
+
+[node name="BurnoutContainer" type="VBoxContainer" parent="PortraitMargin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = -2
+
+[node name="Label" type="Label" parent="PortraitMargin/VBox/BurnoutContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "BURNOUT"
+horizontal_alignment = 1
+
+[node name="BurnoutBar" type="ProgressBar" parent="PortraitMargin/VBox/BurnoutContainer"]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fill")
+step = 1.0
+value = 50.0

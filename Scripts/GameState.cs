@@ -10,6 +10,23 @@ public partial class GameState : Node
     [Export] public int Level { get; set; } = 1;
     [Export] public float RewardMultiplier { get; set; } = 1.0f;
     [Export] public float MockXRP { get; set; } = 0.0f;
+
+    // ─── Time & Shift Mechanics ─────────────────────────────────────────────
+    public int CurrentDay { get; set; } = 1;
+    public float ClockTimeInHours { get; set; } = 8.0f; // 8:00 AM base
+    
+    private float _fastForwardTarget = -1f;
+    private long _pendingShiftReward = 0;
+    private float _timeMultipler = 40.0f; // How fast time spins during a shift (hours per second)
+    
+    // ─── Burnout Mechanics ──────────────────────────────────────────────────
+    public float Burnout { get; set; } = 0.0f; // 0 to 100
+    private float _burnoutRecoveryRate = 5.0f; // recovers 5 burnout per real-time second when not working
+    
+    [Signal] public delegate void TimeChangedEventHandler(int day, float timeInHours);
+    [Signal] public delegate void ShiftCompletedEventHandler(long earnedCash);
+    [Signal] public delegate void BurnoutChangedEventHandler(float burnout);
+    // ────────────────────────────────────────────────────────────────────────
     
     public string IssuerAddress { get; set; } = "rPYStZ2X8kixHAXeCoaf9QkS5xXT8ExfV1";
     public string TokenCode { get; set; } = "CHD";
@@ -28,6 +45,60 @@ public partial class GameState : Node
     {
         Instance = this;
         GD.Print("GameState initialized.");
+    }
+
+    public override void _Process(double delta)
+    {
+        // Execute the fast-forward mechanics when a shift is active
+        if (_fastForwardTarget > 0)
+        {
+            ClockTimeInHours += (float)delta * _timeMultipler;
+
+            if (ClockTimeInHours >= _fastForwardTarget)
+            {
+                // Shift is done!
+                ClockTimeInHours = _fastForwardTarget;
+                _fastForwardTarget = -1f;
+                
+                // Payout
+                AddCash(_pendingShiftReward);
+                EmitSignal(SignalName.ShiftCompleted, _pendingShiftReward);
+                GD.Print($"Shift complete. Earned ${_pendingShiftReward}");
+                _pendingShiftReward = 0;
+                
+                // If it pushes past midnight, we roll over. 
+                // For simplicity, we can do rollover logic if ClockTimeInHours >= 24
+                if (ClockTimeInHours >= 24f)
+                {
+                    CurrentDay++;
+                    ClockTimeInHours -= 24f;
+                    // Usually you reset to 8 AM next day:
+                    // If you want next day to always start at 8AM:
+                    // ClockTimeInHours = 8.0f; 
+                }
+            }
+
+            EmitSignal(SignalName.TimeChanged, CurrentDay, ClockTimeInHours);
+        }
+    }
+
+    public bool CanTakeShift(float burnoutCost)
+    {
+        return (Burnout + burnoutCost <= 100.0f);
+    }
+
+    public void StartShift(float durationInHours, long reward, float burnoutCost)
+    {
+        if (_fastForwardTarget > 0) return; // Prevent double jumping
+        if (!CanTakeShift(burnoutCost)) return; // Prevent over-working
+
+        GD.Print($"Starting {durationInHours}h shift for ${reward} (Costs {burnoutCost} Burnout)");
+        
+        Burnout = Mathf.Clamp(Burnout + burnoutCost, 0f, 100f);
+        EmitSignal(SignalName.BurnoutChanged, Burnout);
+
+        _pendingShiftReward = reward;
+        _fastForwardTarget = ClockTimeInHours + durationInHours;
     }
 
     public void AddCash(long amount)

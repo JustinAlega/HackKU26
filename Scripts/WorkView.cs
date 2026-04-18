@@ -1,123 +1,98 @@
 using Godot;
 using System;
-using System.Collections.Generic;
 
 public partial class WorkView : Control
 {
-    private Label _questionLabel;
-    private Button[] _options = new Button[4];
-    private Label _statusLabel;
-    
-    private struct Question
-    {
-        public string Text;
-        public string[] Options;
-        public int CorrectIndex;
-    }
-
-    private List<Question> _questions = new List<Question>()
-    {
-        new Question { 
-            Text = "What is the primary language used for XRPL.Net integration in Godot?", 
-            Options = new string[] { "GDScript", "C#", "C++", "Python" }, 
-            CorrectIndex = 1 
-        },
-        new Question { 
-            Text = "Which ledger is used for high-speed, low-fee transactions in this game?", 
-            Options = new string[] { "Ethereum", "Bitcoin", "XRP Ledger", "Solana" }, 
-            CorrectIndex = 2 
-        },
-        new Question { 
-            Text = "In Godot 4, what is the base class for all UI elements?", 
-            Options = new string[] { "Node2D", "Control", "Spatial", "CanvasItem" }, 
-            CorrectIndex = 1 
-        },
-        new Question { 
-            Text = "What is the name of the NFT standard on XRPL?", 
-            Options = new string[] { "ERC-721", "XLS-20", "BEP-2", "XLS-30" }, 
-            CorrectIndex = 1 
-        }
-    };
-
-    private int _currentQuestionIndex = 0;
-    private int _score = 0;
+    private Button _halfDayBtn;
+    private Button _fullDayBtn;
+    private Button _overtimeBtn;
+    private Button _sleep4Btn;
+    private Button _sleep8Btn;
+    private Button _sleep12Btn;
+    private Button _closeBtn;
+    private ColorRect _workingOverlay;
+    private Label _workingOverlayLabel;
 
     public override void _Ready()
     {
-        _questionLabel = GetNode<Label>("VBoxContainer/QuestionLabel");
-        _statusLabel = GetNode<Label>("VBoxContainer/StatusLabel");
+        Visible = false;
+
+        _halfDayBtn = GetNode<Button>("Panel/Margin/VBox/Grid/HalfDayBtn");
+        _fullDayBtn = GetNode<Button>("Panel/Margin/VBox/Grid/FullDayBtn");
+        _overtimeBtn = GetNode<Button>("Panel/Margin/VBox/Grid/OvertimeBtn");
         
-        for (int i = 0; i < 4; i++)
-        {
-            _options[i] = GetNode<Button>($"VBoxContainer/GridContainer/Option{i}");
-            int index = i;
-            _options[i].Pressed += () => OnOptionPressed(index);
-        }
+        _sleep4Btn = GetNode<Button>("Panel/Margin/VBox/Grid/Sleep4Btn");
+        _sleep8Btn = GetNode<Button>("Panel/Margin/VBox/Grid/Sleep8Btn");
+        _sleep12Btn = GetNode<Button>("Panel/Margin/VBox/Grid/Sleep12Btn");
+        
+        _closeBtn = GetNode<Button>("Panel/Margin/VBox/Header/CloseBtn");
+        _workingOverlay = GetNode<ColorRect>("WorkingOverlay");
+        _workingOverlayLabel = GetNode<Label>("WorkingOverlay/Label");
 
-        ShowQuestion();
-    }
+        _halfDayBtn.Pressed += () => StartShift(4f, 200, 25f);
+        _fullDayBtn.Pressed += () => StartShift(8f, 500, 50f);
+        _overtimeBtn.Pressed += () => StartShift(12f, 1000, 80f);
+        
+        _sleep4Btn.Pressed += () => StartShift(4f, 0, -25f, "SLEEPING...");
+        _sleep8Btn.Pressed += () => StartShift(8f, 0, -50f, "SLEEPING...");
+        _sleep12Btn.Pressed += () => StartShift(12f, 0, -80f, "SLEEPING...");
+        
+        _closeBtn.Pressed += Close;
 
-    private void ShowQuestion()
-    {
-        if (_currentQuestionIndex < _questions.Count)
+        // Listen for shift completion to unlock UI
+        if (GameState.Instance != null)
         {
-            var q = _questions[_currentQuestionIndex];
-            _questionLabel.Text = q.Text;
-            for (int i = 0; i < 4; i++)
-            {
-                _options[i].Text = q.Options[i];
-                _options[i].Disabled = false;
-            }
-            _statusLabel.Text = $"Question {_currentQuestionIndex + 1} of {_questions.Count}";
+            GameState.Instance.ShiftCompleted += OnShiftCompleted;
         }
         else
         {
-            CompleteWorkDay();
+            CallDeferred(nameof(DeferredInit));
         }
     }
 
-    private void OnOptionPressed(int index)
+    private void DeferredInit()
     {
-        if (index == _questions[_currentQuestionIndex].CorrectIndex)
+        if (GameState.Instance != null)
         {
-            _score++;
-            _statusLabel.Text = "Correct!";
+            GameState.Instance.ShiftCompleted += OnShiftCompleted;
         }
-        else
-        {
-            _statusLabel.Text = "Incorrect.";
-        }
-
-        foreach (var opt in _options) opt.Disabled = true;
-        
-        // Delay before next question
-        GetTree().CreateTimer(1.0f).Timeout += () => 
-        {
-            _currentQuestionIndex++;
-            ShowQuestion();
-        };
     }
 
-    private async void CompleteWorkDay()
+    public void Open()
     {
-        _questionLabel.Text = "Work Day Complete!";
-        foreach (var opt in _options) opt.Visible = false;
+        Visible = true;
+        _workingOverlay.Visible = false;
         
-        long baseReward = _score * 100;
-        long reward = (long)(baseReward * GameState.Instance.RewardMultiplier);
-        _statusLabel.Text = $"You earned ${reward} and {reward/10} XRP rewards!";
+        bool canHalf = GameState.Instance.CanTakeShift(25f);
+        bool canFull = GameState.Instance.CanTakeShift(50f);
+        bool canOver = GameState.Instance.CanTakeShift(80f);
+
+        _halfDayBtn.Text = canHalf ? "Half Day (4 hrs)\n+25 Burn  | +$200" : "MAX BURNOUT";
+        _fullDayBtn.Text = canFull ? "Full Day (8 hrs)\n+50 Burn  | +$500" : "MAX BURNOUT";
+        _overtimeBtn.Text = canOver ? "Overtime (12 hrs)\n+80 Burn  | +$1000" : "MAX BURNOUT";
+    }
+
+    public void Close()
+    {
+        Visible = false;
+    }
+
+    private void StartShift(float hours, long basePay, float burnoutCost, string overlayMsg = "WORKING...")
+    {
+        // Apply level/comfort multiplier if we want to later
+        long finalPay = (long)(basePay * GameState.Instance.RewardMultiplier);
+
+        _workingOverlayLabel.Text = overlayMsg;
+        _workingOverlay.Visible = true;
+        GetNode<Control>("Panel").Visible = false; // Hide menu options while working
         
-        GameState.Instance.AddCash(reward);
-        
-        // Trigger real CHD Token Issuance from Issuer to Player
-        if (!string.IsNullOrEmpty(GameState.Instance.WalletAddress))
-        {
-            string tokensToIssue = (reward / 10).ToString();
-            bool success = await XRPLManager.Instance.IssueCHDSalary(GameState.Instance.WalletAddress, tokensToIssue);
-            if (success)
-            {
-                _statusLabel.Text += $"\n{tokensToIssue} {GameState.Instance.TokenCode} sent to your on-chain wallet!";
-            }
-        }
+        GameState.Instance.StartShift(hours, finalPay, burnoutCost);
+    }
+
+    private void OnShiftCompleted(long payout)
+    {
+        // When shift is done, close the view
+        Close();
+        GetNode<Control>("Panel").Visible = true; // reset for next time
     }
 }

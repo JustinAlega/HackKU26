@@ -3,11 +3,8 @@ using System;
 
 public partial class Main : Node2D
 {
-	private Label _cashLabel;
-	private Label _chdLabel;
-	private Label _levelLabel;
 	private CanvasLayer _viewContainer;
-	private Control _workView;
+	private WorkView _workView;
 	private ShopDrawer _shopDrawer;
 	private IsometricRoom _room;
 
@@ -15,14 +12,9 @@ public partial class Main : Node2D
 	{
 		GD.Print("Main Scene Ready");
 
-		// UI elements
-		_cashLabel  = GetNode<Label>("HUD/Header/PillContainer/CashPill/HBox/Amount");
-		_chdLabel   = GetNode<Label>("HUD/Header/PillContainer/CHDPill/HBox/Amount");
-		_levelLabel = GetNode<Label>("HUD/Header/PillContainer/LevelPill/HBox/Label");
-
 		_shopDrawer    = GetNode<ShopDrawer>("ShopDrawer");
 		_viewContainer = GetNode<CanvasLayer>("Views");
-		_workView      = GetNode<Control>("Views/WorkView");
+		_workView      = GetNode<WorkView>("Views/WorkView");
 		_room          = GetNode<IsometricRoom>("IsometricRoom");
 
 		// Wire the shop drawer so Place buttons can talk to the room
@@ -48,18 +40,7 @@ public partial class Main : Node2D
 			ToggleView("market");
 		};
 
-		// Listen for game state changes
-		GameState.Instance.CashChanged += (amount) => UpdateUI();
-
-		UpdateUI();
 		InitializeGame();
-	}
-
-	private void UpdateUI()
-	{
-		_cashLabel.Text  = $"${GameState.Instance.Cash:N0}";
-		_chdLabel.Text   = $"{GameState.Instance.MockXRP:N2} CHD";
-		_levelLabel.Text = $"LVL {GameState.Instance.Level}";
 	}
 
 	private async void InitializeGame()
@@ -69,8 +50,7 @@ public partial class Main : Node2D
 			string address = await XRPLManager.Instance.CreateWallet();
 			if (!string.IsNullOrEmpty(address))
 			{
-				await XRPLManager.Instance.SetupTrustline();
-				UpdateUI();
+				// HUD updates itself
 			}
 		}
 	}
@@ -78,7 +58,10 @@ public partial class Main : Node2D
 	private void ToggleView(string viewName)
 	{
 		_viewContainer.Visible = !_viewContainer.Visible;
-		_workView.Visible = (_viewContainer.Visible && viewName == "work");
+		if (_viewContainer.Visible && viewName == "work")
+			_workView.Open();
+		else
+			_workView.Close();
 	}
 
 	/// <summary>
