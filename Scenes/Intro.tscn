@@ -1,25 +1,29 @@
 [gd_scene format=3 uid="uid://1wbgjlr54l8e"]
 
-[ext_resource type="Script" uid="uid://dintrohackku26aa" path="res://Scripts/Intro.cs" id="1_intro"]
-[ext_resource type="Texture2D" path="res://Sprites/slot1.png" id="2_slot1"]
-[ext_resource type="Texture2D" path="res://Sprites/slot2.png" id="3_slot2"]
-[ext_resource type="Texture2D" path="res://Sprites/slot3.png" id="4_slot3"]
+[ext_resource type="Script" uid="uid://bg6gwhgn4036o" path="res://Scripts/Intro.cs" id="1_intro"]
+[ext_resource type="Texture2D" uid="uid://ewotxlorpoq1" path="res://Sprites/slot1.png" id="2_slot1"]
+[ext_resource type="Texture2D" uid="uid://jnjb02jr0a1a" path="res://Sprites/slot2.png" id="3_slot2"]
+[ext_resource type="Texture2D" uid="uid://ca4f4a67ql1e5" path="res://Sprites/slot3.png" id="4_slot3"]
+[ext_resource type="Texture2D" uid="uid://b2xuqh227k4um" path="res://Sprites/deleteButton.png" id="5_jw2oo"]
+[ext_resource type="Texture2D" uid="uid://b0oijuruisk1h" path="res://Sprites/loanShark.png" id="6_5dcil"]
+[ext_resource type="Texture2D" uid="uid://c05e6djue6uac" path="res://Sprites/chadstancedup.png" id="7_iffca"]
+[ext_resource type="Texture2D" uid="uid://c2sdjplmhm07x" path="res://Sprites/logo.png" id="8_o6jpy"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_slot_normal"]
-content_margin_left = 0
-content_margin_top = 0
-content_margin_right = 0
-content_margin_bottom = 0
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
 bg_color = Color(0, 0, 0, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_slot_disabled"]
-content_margin_left = 0
-content_margin_top = 0
-content_margin_right = 0
-content_margin_bottom = 0
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
 bg_color = Color(0, 0, 0, 0.4)
 
-[node name="Intro" type="Control"]
+[node name="Intro" type="Control" unique_id=911951124]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -28,7 +32,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_intro")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=410005904]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -36,123 +40,133 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.08, 0.08, 0.13, 1)
+color = Color(0.28974423, 0.29011157, 0.41551757, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." unique_id=1362151828]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 38.0
+offset_right = 4.0
+offset_bottom = 38.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="Center"]
+[node name="VBox" type="VBoxContainer" parent="Center" unique_id=736116522]
 layout_mode = 2
 theme_override_constants/separation = 20
 alignment = 1
 
-[node name="Title" type="Label" parent="Center/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 52
-text = "HackKU26"
-horizontal_alignment = 1
-
-[node name="Subtitle" type="Label" parent="Center/VBox"]
+[node name="Subtitle" type="Label" parent="Center/VBox" unique_id=254018210]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.7, 0.85, 1)
 theme_override_font_sizes/font_size = 20
 text = "Choose a save slot"
 horizontal_alignment = 1
 
-[node name="SlotRow" type="HBoxContainer" parent="Center/VBox"]
+[node name="SlotRow" type="HBoxContainer" parent="Center/VBox" unique_id=611199306]
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="Slot1" type="Button" parent="Center/VBox/SlotRow"]
+[node name="Slot1" type="Button" parent="Center/VBox/SlotRow" unique_id=1552236215]
 custom_minimum_size = Vector2(180, 120)
 layout_mode = 2
-theme_override_colors/icon_hover_color = Color(1.08, 1.1, 1.14, 1)
+tooltip_text = "Slot 1"
 theme_override_colors/icon_pressed_color = Color(1.03, 1.04, 1.06, 1)
+theme_override_colors/icon_hover_color = Color(1.08, 1.1, 1.14, 1)
 theme_override_colors/icon_disabled_color = Color(0.48, 0.5, 0.55, 1)
 theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("StyleBox_slot_normal")
-theme_override_styles/hover = SubResource("StyleBox_slot_normal")
 theme_override_styles/pressed = SubResource("StyleBox_slot_normal")
+theme_override_styles/hover = SubResource("StyleBox_slot_normal")
 theme_override_styles/hover_pressed = SubResource("StyleBox_slot_normal")
 theme_override_styles/disabled = SubResource("StyleBox_slot_disabled")
 theme_override_styles/focus = SubResource("StyleBox_slot_normal")
 icon = ExtResource("2_slot1")
 expand_icon = true
-text = ""
-tooltip_text = "Slot 1"
 
-[node name="Slot2" type="Button" parent="Center/VBox/SlotRow"]
+[node name="Slot2" type="Button" parent="Center/VBox/SlotRow" unique_id=1099731609]
 custom_minimum_size = Vector2(180, 120)
 layout_mode = 2
-theme_override_colors/icon_hover_color = Color(1.08, 1.1, 1.14, 1)
+tooltip_text = "Slot 2"
 theme_override_colors/icon_pressed_color = Color(1.03, 1.04, 1.06, 1)
+theme_override_colors/icon_hover_color = Color(1.08, 1.1, 1.14, 1)
 theme_override_colors/icon_disabled_color = Color(0.48, 0.5, 0.55, 1)
 theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("StyleBox_slot_normal")
-theme_override_styles/hover = SubResource("StyleBox_slot_normal")
 theme_override_styles/pressed = SubResource("StyleBox_slot_normal")
+theme_override_styles/hover = SubResource("StyleBox_slot_normal")
 theme_override_styles/hover_pressed = SubResource("StyleBox_slot_normal")
 theme_override_styles/disabled = SubResource("StyleBox_slot_disabled")
 theme_override_styles/focus = SubResource("StyleBox_slot_normal")
 icon = ExtResource("3_slot2")
 expand_icon = true
-text = ""
-tooltip_text = "Slot 2"
 
-[node name="Slot3" type="Button" parent="Center/VBox/SlotRow"]
+[node name="Slot3" type="Button" parent="Center/VBox/SlotRow" unique_id=1274271587]
 custom_minimum_size = Vector2(180, 120)
 layout_mode = 2
-theme_override_colors/icon_hover_color = Color(1.08, 1.1, 1.14, 1)
+tooltip_text = "Slot 3"
 theme_override_colors/icon_pressed_color = Color(1.03, 1.04, 1.06, 1)
+theme_override_colors/icon_hover_color = Color(1.08, 1.1, 1.14, 1)
 theme_override_colors/icon_disabled_color = Color(0.48, 0.5, 0.55, 1)
 theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("StyleBox_slot_normal")
-theme_override_styles/hover = SubResource("StyleBox_slot_normal")
 theme_override_styles/pressed = SubResource("StyleBox_slot_normal")
+theme_override_styles/hover = SubResource("StyleBox_slot_normal")
 theme_override_styles/hover_pressed = SubResource("StyleBox_slot_normal")
 theme_override_styles/disabled = SubResource("StyleBox_slot_disabled")
 theme_override_styles/focus = SubResource("StyleBox_slot_normal")
 icon = ExtResource("4_slot3")
 expand_icon = true
-text = ""
-tooltip_text = "Slot 3"
 
-[node name="DeleteRow" type="HBoxContainer" parent="Center/VBox"]
+[node name="DeleteRow" type="HBoxContainer" parent="Center/VBox" unique_id=230788946]
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="Del1" type="Button" parent="Center/VBox/DeleteRow"]
-custom_minimum_size = Vector2(180, 36)
+[node name="Del1" type="Button" parent="Center/VBox/DeleteRow" unique_id=471090355]
+custom_minimum_size = Vector2(140, 36)
 layout_mode = 2
-text = "Delete 1"
 theme_override_font_sizes/font_size = 14
+icon = ExtResource("5_jw2oo")
 
-[node name="Del2" type="Button" parent="Center/VBox/DeleteRow"]
-custom_minimum_size = Vector2(180, 36)
+[node name="Del2" type="Button" parent="Center/VBox/DeleteRow" unique_id=401019184]
+custom_minimum_size = Vector2(140, 36)
 layout_mode = 2
-text = "Delete 2"
 theme_override_font_sizes/font_size = 14
+icon = ExtResource("5_jw2oo")
 
-[node name="Del3" type="Button" parent="Center/VBox/DeleteRow"]
-custom_minimum_size = Vector2(180, 36)
+[node name="Del3" type="Button" parent="Center/VBox/DeleteRow" unique_id=801512511]
+custom_minimum_size = Vector2(140, 36)
 layout_mode = 2
-text = "Delete 3"
 theme_override_font_sizes/font_size = 14
+icon = ExtResource("5_jw2oo")
 
-[node name="ConfirmDelete" type="ConfirmationDialog" parent="."]
-title = "Delete save?"
-dialog_text = "Delete this save slot? This cannot be undone."
-ok_button_text = "Delete"
-
-[node name="StatusLabel" type="Label" parent="Center/VBox"]
+[node name="StatusLabel" type="Label" parent="Center/VBox" unique_id=750307309]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.75, 0.4, 1)
 theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
+
+[node name="ConfirmDelete" type="ConfirmationDialog" parent="." unique_id=295833880]
+title = "Delete save?"
+ok_button_text = "Delete"
+dialog_text = "Delete this save slot? This cannot be undone."
+
+[node name="LoanShark" type="Sprite2D" parent="." unique_id=1789807951]
+position = Vector2(1554, 557)
+scale = Vector2(3.365556, 3.6055558)
+texture = ExtResource("6_5dcil")
+
+[node name="Chadstancedup" type="Sprite2D" parent="." unique_id=1016695317]
+position = Vector2(395, 614)
+scale = Vector2(4.4255557, 3.943889)
+texture = ExtResource("7_iffca")
+
+[node name="Logo" type="Sprite2D" parent="." unique_id=1902401452]
+position = Vector2(942.25, 200.25002)
+scale = Vector2(1.0874499, 1.0581396)
+texture = ExtResource("8_o6jpy")

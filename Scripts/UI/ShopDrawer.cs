@@ -74,7 +74,7 @@ public partial class ShopDrawer : Control
 
             bool alreadyOwned = GameState.Instance.Inventory.Contains(capturedId);
 
-            var card = CreateCard(capturedDef, isOwned: alreadyOwned, () =>
+            var card = CreateCard(capturedDef, isOwned: alreadyOwned, isBuyTab: true, onPress: () =>
             {
                 if (!alreadyOwned && GameState.Instance.TryBuyItem(capturedId))
                     GD.Print($"Bought: {capturedDef.DisplayName}");
@@ -102,7 +102,7 @@ public partial class ShopDrawer : Control
             if (!ItemRegistry.Instance.Items.TryGetValue(capturedId, out var def)) continue;
             var capturedDef = def;
 
-            var card = CreateCard(capturedDef, isOwned: true, () =>
+            var card = CreateCard(capturedDef, isOwned: true, isBuyTab: false, onPress: () =>
             {
                 _room?.BeginPlacingItem(capturedId);
                 Close();
@@ -112,7 +112,7 @@ public partial class ShopDrawer : Control
         }
     }
 
-    private Control CreateCard(ItemDefinition def, bool isOwned, Action onPress)
+    private Control CreateCard(ItemDefinition def, bool isOwned, bool isBuyTab, Action onPress)
     {
         var card = new VBoxContainer();
         card.CustomMinimumSize = new Vector2(140, 180);
@@ -164,7 +164,16 @@ public partial class ShopDrawer : Control
 
         // Action button
         var btn = new Button();
-        btn.Text = isOwned ? "PLACE" : "BUY";
+        if (isBuyTab && isOwned)
+        {
+            btn.Text = "PURCHASED";
+            btn.Disabled = true;
+            btn.AddThemeColorOverride("font_disabled_color", new Color(0.2f, 0.8f, 0.2f)); // Green text
+        }
+        else
+        {
+            btn.Text = isOwned ? "PLACE" : "BUY";
+        }
         btn.Pressed += () => onPress?.Invoke();
         card.AddChild(btn);
 
