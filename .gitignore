@@ -1,13 +1,11 @@
-# Godot (repo root was flattened; project lives in HackKU26/)
+# Godot 4+ specific ignores
 .godot/
 /android/
-HackKU26/.godot/
-HackKU26/android/
 
-# Python / local DB (see also HackKU26/.gitignore)
-HackKU26/backend/.venv/
-HackKU26/backend/__pycache__/
-HackKU26/backend/*.db
+# Python / save API
+backend/.venv/
+backend/__pycache__/
+backend/*.db
 
 # Local junk — do not commit
 trash/

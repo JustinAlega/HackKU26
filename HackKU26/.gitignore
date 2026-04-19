@@ -1,8 +1,0 @@
-# Godot 4+ specific ignores
-.godot/
-/android/
-
-# Python / save API
-backend/.venv/
-backend/__pycache__/
-backend/*.db
