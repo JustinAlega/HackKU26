@@ -514,9 +514,9 @@ public partial class XRPLManager : Node
 			}
 			else
 			{
-				if (body.Contains("tecNO_DST"))
+				if (body.Contains("tecNO_DST") || body.Contains("tecPATH_DRY"))
 				{
-					GD.PrintErr("Backend reported tecNO_DST! Funding account via faucet and setting up trustline...");
+					GD.PrintErr("Backend reported missing account or trustline! Funding account and setting up trustline...");
 					await FundAccount(GameState.Instance.WalletAddress);
 					await Task.Delay(5000);
 					await SetupTrustline();
