@@ -10,6 +10,7 @@ public partial class MainHUD : CanvasLayer
     private ProgressBar _burnoutBar;
     private Label _nameLabel;
     private Button _saveQuitBtn;
+    private TextureRect _avatarPortrait;
 
     public override void _Ready()
     {
@@ -20,6 +21,7 @@ public partial class MainHUD : CanvasLayer
         _burnoutBar= GetNode<ProgressBar>("PortraitMargin/VBox/BurnoutContainer/BurnoutBar");
         _nameLabel = GetNode<Label>("PortraitMargin/VBox/ProfileBox/HBox/NameLabel");
         _saveQuitBtn = GetNode<Button>("TopLeft/SaveQuitBtn");
+        _avatarPortrait = GetNode<TextureRect>("PortraitMargin/VBox/ProfileBox/HBox/TextureRect");
         _saveQuitBtn.Pressed += OnSaveAndQuitPressed;
         UpdateSaveButtonState();
 
@@ -133,5 +135,17 @@ public partial class MainHUD : CanvasLayer
     private void UpdateBurnout(float burnout)
     {
         _burnoutBar.Value = burnout;
+        
+        if (_avatarPortrait != null)
+        {
+            if (burnout >= 75f) 
+                _avatarPortrait.Texture = GD.Load<Texture2D>("res://Sprites/level1chud.png");
+            else if (burnout >= 50f) 
+                _avatarPortrait.Texture = GD.Load<Texture2D>("res://Sprites/level2sub3.png");
+            else if (burnout >= 25f) 
+                _avatarPortrait.Texture = GD.Load<Texture2D>("res://Sprites/level3chadlite.png");
+            else 
+                _avatarPortrait.Texture = GD.Load<Texture2D>("res://Sprites/level4chad.png");
+        }
     }
 }

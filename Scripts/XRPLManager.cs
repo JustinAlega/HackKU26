@@ -13,12 +13,19 @@ using Xrpl.Models.Methods;
 using Xrpl.Models.Transactions;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// XRPL Economy Architecture:
+// XRPL Economy Architecture (aligned with XRPL Mainnet Amendments):
 //
-// 1. CHD (On-Chain): IOU token via TrustSet + Payment. For salary, rewards,
-//    premium unlocks, and one-way off-ramp to Cash.
-// 2. Cash (Off-Chain): Gameplay currency. Never touches XRPL.
-// 3. MPTs (On-Chain): Non-liquid entitlements (badges, passes). MPTokensV1.
+// 1. CHD (On-Chain): Fungible token issued via TrustSet + Payment (standard IOU).
+//    Used for salary rewards, premium unlocks, and one-way off-ramp to Cash.
+//    Amendment basis: core Payment/TrustSet (enabled since genesis), plus Flow,
+//    FlowV2, fix1373, fix1368 for correct pathfinding and precision.
+//
+// 2. Cash (Off-Chain): Standard gameplay currency for furniture, upgrades, etc.
+//    Never touches XRPL. Managed entirely in GameState.
+//
+// 3. MPTs (On-Chain): Non-liquid entitlements for badges, access passes, milestones.
+//    Amendment basis: MPTokensV1 (enabled on Mainnet).
+//    NOT part of the CHD <-> Cash conversion path.
 //
 // Economy Rule: ONE-WAY only. CHD → Cash. Players cannot buy CHD with Cash.
 // Security Rule: NEVER store Issuer/Treasury secrets in this client.
@@ -92,7 +99,7 @@ public partial class XRPLManager : Node
 
 	// ─── Backend Config Fetch ────────────────────────────────────────────────
 
-	/// <summary>Fetch issuer address from backend. Optional future enhancement.</summary>
+	/// <summary>Fetch issuer address from backend.</summary>
 	private async Task FetchIssuerFromBackend()
 	{
 		try
@@ -123,10 +130,14 @@ public partial class XRPLManager : Node
 		try
 		{
 			XrplWallet wallet = XrplWallet.Generate();
+
+			// Store locally — DO NOT transmit seed to any backend.
 			GameState.Instance.WalletAddress = wallet.ClassicAddress;
 			GameState.Instance.WalletSeed = wallet.Seed;
 			_playerWallet = wallet;
+
 			GD.Print($"Wallet generated: {wallet.ClassicAddress}");
+
 			await FundAccount(wallet.ClassicAddress);
 			return wallet.ClassicAddress;
 		}
@@ -137,10 +148,15 @@ public partial class XRPLManager : Node
 		}
 	}
 
-	/// <summary>Fund via XRPL Testnet faucet. Client-local, safe (testnet only).</summary>
+	/// <summary>
+	/// Fund a Testnet account via the official XRPL faucet HTTP API.
+	/// POST https://faucet.altnet.rippletest.net/accounts
+	/// Body: { "destination": "rAddress..." }
+	/// </summary>
 	private async Task FundAccount(string address)
 	{
 		GD.Print($"Requesting Testnet XRP for {address}...");
+
 		try
 		{
 			var body = new StringContent(
@@ -161,7 +177,10 @@ public partial class XRPLManager : Node
 
 	// ─── On-Chain Actions (Client-local, safe — player signs) ────────────────
 
-	/// <summary>TrustSet: Player trusts Issuer for CHD. Client-local, safe.</summary>
+	/// <summary>
+	/// TrustSet: Player trusts the Issuer for the CHD token.
+	/// Standard XRPL TrustSet — the player signs locally with their seed.
+	/// </summary>
 	public async Task<TransactionReceipt> SetupTrustline()
 	{
 		var receipt = new TransactionReceipt
@@ -222,8 +241,8 @@ public partial class XRPLManager : Node
 	}
 
 	/// <summary>
-	/// Payment: Player sends CHD to Treasury for conversion.
-	/// Uses DestinationTag for correlation. Client-local, safe.
+	/// Payment: Player sends CHD to the Treasury/Issuer address for conversion.
+	/// Uses DestinationTag for transaction correlation. Client-local, safe.
 	/// </summary>
 	public async Task<TransactionReceipt> TransferChdToTreasury(float amount)
 	{
@@ -312,6 +331,7 @@ public partial class XRPLManager : Node
 					return balance;
 				}
 			}
+
 			GD.Print("No CHD trustline found on-chain.");
 			return 0f;
 		}
@@ -322,38 +342,54 @@ public partial class XRPLManager : Node
 		}
 	}
 
-	/// <summary>Fetch MPT entitlements. Client-local, safe. MPTokensV1 only.</summary>
+	// ─── MPTs (Multi-Purpose Tokens) — Amendment: MPTokensV1 ─────────────────
+	//
+	// MPTokensV1 is enabled on Mainnet. MPTs in our game are NON-LIQUID
+	// entitlements (badges, passes). NOT convertible to Cash or CHD.
+	// Issuance happens server-side; the client only reads them.
+
+	/// <summary>Fetch MPT entitlements (badges/passes) owned by the player.</summary>
 	public async Task<List<string>> FetchPlayerMPTs()
 	{
 		var badges = new List<string>();
 		if (string.IsNullOrEmpty(GameState.Instance.WalletAddress)) return badges;
+
 		try
 		{
 			await EnsureConnected();
+
+			// Use a raw request since the C# SDK may not have typed MPT support yet
 			var rawRequest = new Dictionary<string, dynamic>
 			{
 				{ "command", "account_objects" },
 				{ "account", GameState.Instance.WalletAddress },
 				{ "type", "mptoken" }
 			};
+
 			var response = await _client.Request(rawRequest);
+
 			if (response.ContainsKey("account_objects"))
 			{
 				var objects = response["account_objects"] as JArray;
 				if (objects != null)
+				{
 					foreach (var obj in objects)
 					{
-						string id = obj["MPTokenIssuanceID"]?.ToString() ?? "unknown";
-						string bal = obj["MPTAmount"]?.ToString() ?? "0";
-						badges.Add($"MPT:{id}:bal={bal}");
+						string mptIssuanceId = obj["MPTokenIssuanceID"]?.ToString() ?? "unknown";
+						string mptBalance = obj["MPTAmount"]?.ToString() ?? "0";
+						badges.Add($"MPT:{mptIssuanceId}:bal={mptBalance}");
 					}
+				}
 			}
-			GD.Print($"Fetched {badges.Count} MPTs.");
+
+			GD.Print($"Fetched {badges.Count} MPTs for player.");
 		}
 		catch (Exception e)
 		{
-			GD.PrintErr($"MPT fetch failed: {e.Message}");
+			// MPTokensV1 may not be enabled on all testnets — graceful fallback
+			GD.PrintErr($"MPT fetch failed (expected if testnet lacks MPTokensV1): {e.Message}");
 		}
+
 		return badges;
 	}
 

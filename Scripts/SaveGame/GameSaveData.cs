@@ -30,6 +30,11 @@ public class GameSaveData
 	[JsonProperty("pendingShiftReward")] public long PendingShiftReward { get; set; }
 
 	[JsonProperty("furniture")] public List<FurnitureSaveEntry> Furniture { get; set; } = new();
+
+	[JsonProperty("loanActive")] public bool LoanActive { get; set; }
+	[JsonProperty("loanAmount")] public long LoanAmount { get; set; }
+	/// <summary>First morning (inclusive) where sleeping past it without repaying triggers default.</summary>
+	[JsonProperty("loanDueDay")] public int LoanDueDay { get; set; }
 }
 
 public class FurnitureSaveEntry

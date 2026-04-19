@@ -32,6 +32,8 @@ public partial class GameState : Node
     [Signal] public delegate void BurnoutChangedEventHandler(float burnout);
     [Signal] public delegate void DayStartedEventHandler(int day);
     [Signal] public delegate void HomeLevelChangedEventHandler(int newLevel);
+    /// <summary>Fired after weekly effects apply when resting into a new week (day multiple of 7).</summary>
+    [Signal] public delegate void NightCardShownEventHandler(string title, string body, bool isGood);
     // ────────────────────────────────────────────────────────────────────────
     
     // IssuerAddress and TokenCode now live in XrplNetworkConfig.
@@ -62,6 +64,24 @@ public partial class GameState : Node
 
     /// <summary>Filled by Intro before Main loads; consumed in Main._Ready.</summary>
     public GameSaveData PendingLoad { get; set; }
+
+    // ─── Loan shark (optional 2-day note when cash is below $250) ───────────────
+    public bool LoanActive { get; private set; }
+    public long LoanAmount { get; private set; }
+    /// <summary>Sleeping so that CurrentDay reaches this value while still in debt triggers default.</summary>
+    public int LoanDueDay { get; private set; }
+
+    private const long LoanSharkBrokeBelow = 250L;
+    private const long LoanSharkTargetCash = 251L;
+
+    /// <summary>True when the player may take the optional shark loan (broke, not already in debt).</summary>
+    public bool IsLoanSharkOfferAvailable => !LoanActive && Cash < LoanSharkBrokeBelow;
+
+    /// <summary>Cash the shark adds on accept (difference to reach target balance). Meaningful when offer is available.</summary>
+    public long LoanSharkOfferAdvance => System.Math.Max(0L, LoanSharkTargetCash - Cash);
+
+    [Signal] public delegate void LoanSharkShownEventHandler(string title, string body);
+    [Signal] public delegate void LoanDefaultedEventHandler();
 
     public override void _Ready()
     {
@@ -95,9 +115,6 @@ public partial class GameState : Node
                 {
                     CurrentDay++;
                     ClockTimeInHours -= 24f;
-                    // Usually you reset to 8 AM next day:
-                    // If you want next day to always start at 8AM:
-                    // ClockTimeInHours = 8.0f; 
                 }
             }
 
@@ -119,12 +136,21 @@ public partial class GameState : Node
     {
         CurrentDay++;
         ClockTimeInHours = 8.0f;
+
+        // Strict > so morning of loanDueDay (often same as week rollover) still runs night card first.
+        if (LoanActive && LoanAmount > 0 && LoanDueDay > 0 && CurrentDay > LoanDueDay)
+        {
+            GD.PrintErr($"Loan shark default — day {CurrentDay} > due {LoanDueDay}.");
+            EmitSignal(SignalName.LoanDefaulted);
+            return;
+        }
         
         Burnout = Mathf.Max(0, Burnout - 50.0f);
         if (CurrentDay % 7 == 0)
         {
             Burnout = 0;
             GD.Print("End of the week! Burnout completely reset to 0!");
+            RollWeeklyNightCard();
         }
 
         HasWorkedToday = false;
@@ -134,6 +160,63 @@ public partial class GameState : Node
         EmitSignal(SignalName.DayStarted, CurrentDay);
 
         GD.Print($"Day Ended. Starting Day {CurrentDay} at 08:00 AM");
+    }
+
+    /// <summary>30% good / 70% bad weekly event after full burnout reset.</summary>
+    private void RollWeeklyNightCard()
+    {
+        bool good = GD.Randf() < 0.3f;
+        string title;
+        string body;
+
+        if (good)
+        {
+            int roll = (int)(GD.Randi() % 3);
+            switch (roll)
+            {
+                case 0:
+                    AddCash(300);
+                    title = "Night Card — Lucky Break";
+                    body = "A reimbursement cleared overnight. +$300.";
+                    break;
+                case 1:
+                    RewardMultiplier = Mathf.Min(RewardMultiplier + 0.08f, 2.0f);
+                    title = "Night Card — Flow State";
+                    body = "Work clicked this week. Pay multiplier +8% (max 2×).";
+                    break;
+                default:
+                    AddChd(0.5f);
+                    title = "Night Card — Airdrop";
+                    body = "Wallet ping: +0.50 CHD.";
+                    break;
+            }
+        }
+        else
+        {
+            int roll = (int)(GD.Randi() % 3);
+            switch (roll)
+            {
+                case 0:
+                    Cash = System.Math.Max(0L, Cash - 200);
+                    EmitSignal(SignalName.CashChanged, Cash);
+                    title = "Night Card — Bill Shock";
+                    body = "Unexpected bills. -$200 (not below $0).";
+                    break;
+                case 1:
+                    Burnout += 28f;
+                    title = "Night Card — Burnt Out";
+                    body = "The week left a mark. +28 burnout.";
+                    break;
+                default:
+                    RewardMultiplier = Mathf.Max(RewardMultiplier - 0.08f, 0.7f);
+                    title = "Night Card — Rough Patch";
+                    body = "Motivation dipped. Pay multiplier -8% (min 0.7×).";
+                    break;
+            }
+        }
+
+        EmitSignal(SignalName.NightCardShown, title, body, good);
+        GD.Print($"[Night Card] {(good ? "GOOD" : "BAD")}: {title}");
     }
 
     public bool CanTakeWorkShift(float durationInHours, float burnoutCost)
@@ -263,6 +346,48 @@ public partial class GameState : Node
         return true;
     }
 
+    /// <summary>Repay the active loan in full if you have enough cash.</summary>
+    public bool TryRepayLoan()
+    {
+        if (!LoanActive || LoanAmount <= 0) return false;
+        if (Cash < LoanAmount) return false;
+
+        Cash -= LoanAmount;
+        ClearLoanDebt();
+        EmitSignal(SignalName.CashChanged, Cash);
+        GD.Print("[Loan Shark] Loan repaid.");
+        return true;
+    }
+
+    private void ClearLoanDebt()
+    {
+        LoanActive = false;
+        LoanAmount = 0;
+        LoanDueDay = 0;
+    }
+
+    /// <summary>Player opts in via UI. Tops cash to $251; debt is due after two more day starts if not repaid.</summary>
+    public bool TryAcceptLoanSharkOffer()
+    {
+        if (!IsLoanSharkOfferAvailable) return false;
+
+        long advance = LoanSharkTargetCash - Cash;
+        if (advance <= 0) return false;
+
+        LoanActive = true;
+        LoanAmount = advance;
+        LoanDueDay = CurrentDay + 2;
+        Cash += advance;
+        EmitSignal(SignalName.CashChanged, Cash);
+        EmitSignal(
+            SignalName.LoanSharkShown,
+            "Loan Shark",
+            $"You're under ${LoanSharkBrokeBelow}. He fronts you ${advance:N0} (now at ${LoanSharkTargetCash}). " +
+            $"You owe ${LoanAmount:N0}. Repay anytime from the bar — if you sleep past day {LoanDueDay} still in debt, it's over.");
+        GD.Print($"[Loan Shark] Accepted loan ${advance}, default if day > {LoanDueDay} while in debt.");
+        return true;
+    }
+
     [Signal] public delegate void CashChangedEventHandler(long newAmount);
     [Signal] public delegate void ChdBalanceChangedEventHandler(float newBalance);
 
@@ -284,6 +409,7 @@ public partial class GameState : Node
         WalletSeed = "";
         _fastForwardTarget = -1f;
         _pendingShiftReward = 0;
+        ClearLoanDebt();
         EmitSignal(SignalName.CashChanged, Cash);
         EmitSignal(SignalName.TimeChanged, CurrentDay, ClockTimeInHours);
         EmitSignal(SignalName.BurnoutChanged, Burnout);
@@ -309,6 +435,9 @@ public partial class GameState : Node
         WalletSeed = s.WalletSeed ?? "";
         _fastForwardTarget = s.ShiftEndHour;
         _pendingShiftReward = s.PendingShiftReward;
+        LoanActive = s.LoanActive;
+        LoanAmount = s.LoanAmount;
+        LoanDueDay = s.LoanDueDay;
         EmitSignal(SignalName.CashChanged, Cash);
         EmitSignal(SignalName.TimeChanged, CurrentDay, ClockTimeInHours);
         EmitSignal(SignalName.BurnoutChanged, Burnout);
@@ -339,6 +468,9 @@ public partial class GameState : Node
             ShiftEndHour = _fastForwardTarget,
             PendingShiftReward = _pendingShiftReward,
             Furniture = furniture,
+            LoanActive = LoanActive,
+            LoanAmount = LoanAmount,
+            LoanDueDay = LoanDueDay,
         };
     }
 }

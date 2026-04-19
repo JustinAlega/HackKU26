@@ -4,19 +4,29 @@
 [ext_resource type="PackedScene" uid="uid://mainhud" path="res://Scenes/UI/MainHUD.tscn" id="2_hud"]
 [ext_resource type="PackedScene" uid="uid://d2pgdv02an5bh" path="res://Scenes/tile_map_layer.tscn" id="3_jw32o"]
 [ext_resource type="PackedScene" uid="uid://2uu7pwy7dw53" path="res://Scenes/Home/IsometricRoom.tscn" id="3_room"]
-[ext_resource type="Texture2D" uid="uid://6hh15b53xl7p" path="res://Sprites/Isometric/desk_NE.png" id="4_50glp"]
+[ext_resource type="Texture2D" uid="uid://b06way3p8rlfi" path="res://Sprites/desk.png" id="4_erwvk"]
 [ext_resource type="PackedScene" uid="uid://shopdrawer" path="res://Scenes/UI/ShopDrawer.tscn" id="4_shop"]
+[ext_resource type="Texture2D" uid="uid://dc2n2hl0dr5ty" path="res://Sprites/baseBodyMonitor.png" id="5_2w5on"]
 [ext_resource type="PackedScene" uid="uid://workview" path="res://Scenes/Work/WorkView.tscn" id="5_work"]
+[ext_resource type="Texture2D" uid="uid://xbr0wmakb0d4" path="res://Sprites/kubody.png" id="6_346fj"]
 [ext_resource type="PackedScene" uid="uid://bottommenu" path="res://Scenes/UI/BottomMenu.tscn" id="6_menu"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/NightCardOverlay.tscn" id="7_night"]
+[ext_resource type="Texture2D" uid="uid://dctwvu5fxxarp" path="res://Sprites/sntbody.png" id="7_0sclb"]
+[ext_resource type="Texture2D" uid="uid://485xa2eafuo3" path="res://Sprites/chadbody.png" id="8_sxkr1"]
+[ext_resource type="Texture2D" uid="uid://uqvinphpb10s" path="res://Sprites/level4chad.png" id="9_fq0cl"]
+[ext_resource type="Texture2D" uid="uid://bp2lor3vbctlq" path="res://Sprites/level3chadlite.png" id="10_hwpts"]
+[ext_resource type="Texture2D" uid="uid://byldsrg36niy7" path="res://Sprites/level2sub3.png" id="11_jyqft"]
+[ext_resource type="Texture2D" uid="uid://8igk4dmjgrnp" path="res://Sprites/level1chud.png" id="12_3tgeq"]
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vy5pj"]
-texture = ExtResource("4_50glp")
-texture_region_size = Vector2i(116, 122)
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_c4ay3"]
+texture = ExtResource("4_erwvk")
+texture_region_size = Vector2i(296, 310)
+0:0/0 = 0
 
 [sub_resource type="TileSet" id="TileSet_jw32o"]
 tile_shape = 1
 tile_size = Vector2i(208, 142)
-sources/0 = SubResource("TileSetAtlasSource_vy5pj")
+sources/1 = SubResource("TileSetAtlasSource_c4ay3")
 
 [node name="Main" type="Node2D" unique_id=240617119]
 script = ExtResource("1_main")
@@ -45,6 +55,60 @@ z_index = 1
 position = Vector2(423, -303)
 tile_set = SubResource("TileSet_jw32o")
 
+[node name="Character" type="Node2D" parent="IsometricRoom" unique_id=2144861155]
+position = Vector2(423, -303)
+
+[node name="Desk" type="Sprite2D" parent="IsometricRoom/Character" unique_id=1797050305]
+position = Vector2(-178.99998, -227.00006)
+scale = Vector2(1.5557432, 1.4645162)
+texture = ExtResource("4_erwvk")
+
+[node name="BaseBodyMonitor" type="Sprite2D" parent="IsometricRoom/Character" unique_id=1054276619]
+visible = false
+position = Vector2(-276.62503, -308.5625)
+scale = Vector2(1.1294248, 1.1110405)
+texture = ExtResource("5_2w5on")
+
+[node name="Kubody" type="Sprite2D" parent="IsometricRoom/Character" unique_id=1175209172]
+position = Vector2(-274.625, -312.50003)
+scale = Vector2(1.1364734, 1.1404498)
+texture = ExtResource("6_346fj")
+
+[node name="Sntbody" type="Sprite2D" parent="IsometricRoom/Character" unique_id=875045933]
+visible = false
+position = Vector2(-274, -305.4375)
+scale = Vector2(1.0761906, 1.132237)
+texture = ExtResource("7_0sclb")
+
+[node name="chadBody" type="Sprite2D" parent="IsometricRoom/Character" unique_id=1799117149]
+visible = false
+position = Vector2(-267, -326)
+scale = Vector2(1.1026571, 1.1313559)
+texture = ExtResource("8_sxkr1")
+
+[node name="Level4Chad" type="Sprite2D" parent="IsometricRoom/Character" unique_id=977099786]
+position = Vector2(-271, -398)
+scale = Vector2(1.209105, 1.1135207)
+texture = ExtResource("9_fq0cl")
+
+[node name="level3chadlite" type="Sprite2D" parent="IsometricRoom/Character" unique_id=745331540]
+visible = false
+position = Vector2(-271.00003, -402)
+scale = Vector2(1.1026571, 1.1313559)
+texture = ExtResource("10_hwpts")
+
+[node name="level2sub3" type="Sprite2D" parent="IsometricRoom/Character" unique_id=1047244658]
+visible = false
+position = Vector2(-269, -399)
+scale = Vector2(1.1485506, 1.0988371)
+texture = ExtResource("11_jyqft")
+
+[node name="level1chud" type="Sprite2D" parent="IsometricRoom/Character" unique_id=536663204]
+visible = false
+position = Vector2(-262, -400)
+scale = Vector2(1.1640625, 1.1328125)
+texture = ExtResource("12_3tgeq")
+
 [node name="HUD" parent="." unique_id=944514340 instance=ExtResource("2_hud")]
 
 [node name="ShopCanvas" type="CanvasLayer" parent="." unique_id=1039653305]
@@ -58,3 +122,5 @@ visible = false
 visible = false
 
 [node name="BottomMenu" parent="." unique_id=1017901686 instance=ExtResource("6_menu")]
+
+[node name="NightCardOverlay" parent="." instance=ExtResource("7_night")]
