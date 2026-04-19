@@ -6,7 +6,6 @@ public partial class WorkView : Control
     private Button _halfDayBtn;
     private Button _fullDayBtn;
     private Button _overtimeBtn;
-    private Button _endDayBtn;
     private Button _closeBtn;
     private ColorRect _workingOverlay;
     private Label _workingOverlayLabel;
@@ -18,7 +17,6 @@ public partial class WorkView : Control
         _halfDayBtn = GetNode<Button>("Panel/Margin/VBox/ShiftList/HalfDayBtn");
         _fullDayBtn = GetNode<Button>("Panel/Margin/VBox/ShiftList/FullDayBtn");
         _overtimeBtn = GetNode<Button>("Panel/Margin/VBox/ShiftList/OvertimeBtn");
-        _endDayBtn = GetNode<Button>("Panel/Margin/VBox/ShiftList/EndDayBtn");
 
         _closeBtn = GetNode<Button>("Panel/Margin/VBox/Header/CloseBtn");
         _workingOverlay = GetNode<ColorRect>("WorkingOverlay");
@@ -27,7 +25,6 @@ public partial class WorkView : Control
         _halfDayBtn.Pressed += () => StartShift(4f, 200, 25f);
         _fullDayBtn.Pressed += () => StartShift(8f, 500, 50f);
         _overtimeBtn.Pressed += () => StartShift(12f, 1000, 80f);
-        _endDayBtn.Pressed += OnEndDayPressed;
 
         _closeBtn.Pressed += Close;
 
@@ -35,7 +32,7 @@ public partial class WorkView : Control
         if (GameState.Instance != null)
         {
             GameState.Instance.ShiftCompleted += OnShiftCompleted;
-            GameState.Instance.DayStarted += (day) => RefreshButtons();
+            GameState.Instance.DayStarted += OnDayStarted;
         }
         else
         {
@@ -48,7 +45,21 @@ public partial class WorkView : Control
         if (GameState.Instance != null)
         {
             GameState.Instance.ShiftCompleted += OnShiftCompleted;
-            GameState.Instance.DayStarted += (day) => RefreshButtons();
+            GameState.Instance.DayStarted += OnDayStarted;
+        }
+    }
+
+    private void OnDayStarted(int day)
+    {
+        RefreshButtons();
+    }
+
+    public override void _ExitTree()
+    {
+        if (GameState.Instance != null)
+        {
+            GameState.Instance.ShiftCompleted -= OnShiftCompleted;
+            GameState.Instance.DayStarted -= OnDayStarted;
         }
     }
 
@@ -74,15 +85,6 @@ public partial class WorkView : Control
         UpdateShiftButton(_halfDayBtn, 4f, 25f, 200, hasWorked, currentHour);
         UpdateShiftButton(_fullDayBtn, 8f, 50f, 500, hasWorked, currentHour); 
         UpdateShiftButton(_overtimeBtn, 12f, 80f, 1000, hasWorked, currentHour);
-
-        _endDayBtn.Disabled = GameState.Instance.IsShiftInProgress;
-    }
-
-    private void OnEndDayPressed()
-    {
-        if (GameState.Instance.IsShiftInProgress) return;
-        GameState.Instance.EndDay();
-        RefreshButtons();
     }
 
     private void UpdateShiftButton(Button btn, float hrs, float burnout, long pay, bool hasWorked, float currentHour)
@@ -95,42 +97,44 @@ public partial class WorkView : Control
         }
 
         bool tooLate = (currentHour + hrs > 25.0f);
-        bool tooBurned = (GameState.Instance.Burnout + burnout > 100.0f);
 
         if (tooLate)
         {
             btn.Disabled = true;
             btn.Text = "TOO LATE TO START";
         }
-        else if (tooBurned)
-        {
-            btn.Disabled = true;
-            btn.Text = "MAX BURNOUT";
-        }
         else
         {
             btn.Disabled = false;
-            btn.Text = $"{hrs} hr Shift  |  +{pay} CHD";
+            btn.Text = $"{hrs} hr Shift  |  +{burnout} Burn  |  +{pay} CHD";
         }
     }
 
     private void StartShift(float hours, long basePay, float burnoutCost)
     {
+        GD.Print($"StartShift called: hours={hours}, basePay={basePay}");
+        if (!GameState.Instance.CanTakeWorkShift(hours, burnoutCost))
+        {
+            GD.Print("Cannot take shift.");
+            RefreshButtons();
+            return;
+        }
+
         // Apply multipliers
         long finalPay = (long)(basePay * GameState.Instance.RewardMultiplier);
 
-        _workingOverlayLabel.Text = "WORKING...";
-        _workingOverlay.Visible = true;
         GetNode<Control>("Panel").Visible = false; 
         
-        // Use the new TryStartShift method
-        bool success = GameState.Instance.TryStartShift(hours, finalPay, burnoutCost);
-        if (!success)
+        GD.Print("Locating MinigameHost...");
+        var host = GetNodeOrNull<MinigameHost>("MinigameHost");
+        if (host == null)
         {
-            _workingOverlay.Visible = false;
-            GetNode<Control>("Panel").Visible = true;
-            RefreshButtons();
+            GD.PrintErr("MinigameHost NOT FOUND!");
+            return;
         }
+        
+        GD.Print("Starting minigame...");
+        host.StartMinigame(hours, finalPay, burnoutCost);
     }
 
     private void OnShiftCompleted(float payout)

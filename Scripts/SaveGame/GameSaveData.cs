@@ -10,6 +10,7 @@ public class GameSaveData
 	[JsonProperty("chdBalance")] public float ChdBalance { get; set; }
 	[JsonProperty("playerName")] public string PlayerName { get; set; } = "Junior Dev";
 	[JsonProperty("level")] public int Level { get; set; } = 1;
+	[JsonProperty("homeLevel")] public int HomeLevel { get; set; } = 1;
 	[JsonProperty("rewardMultiplier")] public float RewardMultiplier { get; set; } = 1f;
 
 	[JsonProperty("currentDay")] public int CurrentDay { get; set; } = 1;

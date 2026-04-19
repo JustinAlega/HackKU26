@@ -8,6 +8,7 @@ public partial class GameState : Node
     [Export] public long Cash { get; set; } = 1000;
     [Export] public string PlayerName { get; set; } = "Junior Dev";
     [Export] public int Level { get; set; } = 1;
+    [Export] public int HomeLevel { get; set; } = 1;
     [Export] public float RewardMultiplier { get; set; } = 1.0f;
     [Export] public float ChdBalance { get; set; } = 0.0f;
 
@@ -30,6 +31,7 @@ public partial class GameState : Node
     [Signal] public delegate void ShiftCompletedEventHandler(float earnedChd);
     [Signal] public delegate void BurnoutChangedEventHandler(float burnout);
     [Signal] public delegate void DayStartedEventHandler(int day);
+    [Signal] public delegate void HomeLevelChangedEventHandler(int newLevel);
     // ────────────────────────────────────────────────────────────────────────
     
     public string IssuerAddress { get; set; } = "rPYStZ2X8kixHAXeCoaf9QkS5xXT8ExfV1";
@@ -107,7 +109,14 @@ public partial class GameState : Node
     {
         CurrentDay++;
         ClockTimeInHours = 8.0f;
-        Burnout = 0;
+        
+        Burnout = Mathf.Max(0, Burnout - 50.0f);
+        if (CurrentDay % 7 == 0)
+        {
+            Burnout = 0;
+            GD.Print("End of the week! Burnout completely reset to 0!");
+        }
+
         HasWorkedToday = false;
 
         EmitSignal(SignalName.TimeChanged, CurrentDay, ClockTimeInHours);
@@ -120,14 +129,13 @@ public partial class GameState : Node
     public bool CanTakeWorkShift(float durationInHours, float burnoutCost)
     {
         if (HasWorkedToday) return false;
-        if (Burnout + burnoutCost > 100.0f) return false;
         if (ClockTimeInHours + durationInHours > 25.0f) return false; // Must finish before 1 AM
         return true;
     }
 
     public bool CanTakeShift(float burnoutCost)
     {
-        return (Burnout + burnoutCost <= 100.0f);
+        return true;
     }
 
     /// <returns>False if already in a shift or burnout/daily limit blocks this action.</returns>
@@ -139,7 +147,7 @@ public partial class GameState : Node
         GD.Print($"Starting {durationInHours}h shift for {reward} CHD (Costs {burnoutCost} Burnout)");
 
         HasWorkedToday = true;
-        Burnout = Mathf.Clamp(Burnout + burnoutCost, 0f, 100f);
+        Burnout = Burnout + burnoutCost; // Allow it to exceed 100
         EmitSignal(SignalName.BurnoutChanged, Burnout);
 
         _pendingShiftReward = reward;
@@ -185,6 +193,36 @@ public partial class GameState : Node
         }
     }
 
+    public long GetNextUpgradeCost()
+    {
+        if (HomeLevel == 1) return 1000;
+        if (HomeLevel == 2) return 2500;
+        return 0;
+    }
+
+    public bool TryUpgradeHome()
+    {
+        if (HomeLevel >= 3)
+        {
+            GD.Print("Home is already max level!");
+            return false;
+        }
+
+        long cost = HomeLevel == 1 ? 1000 : 2500;
+        if (Cash < cost)
+        {
+            GD.Print($"Not enough cash to upgrade home. Need ${cost}");
+            return false;
+        }
+
+        Cash -= cost;
+        HomeLevel++;
+        EmitSignal(SignalName.CashChanged, Cash);
+        EmitSignal(SignalName.HomeLevelChanged, HomeLevel);
+        GD.Print($"Home upgraded to Level {HomeLevel}!");
+        return true;
+    }
+
     /// <summary>
     /// Attempt to purchase an item by ID. Returns true if successful.
     /// Deducts cash, adds to inventory, and emits both signals.
@@ -220,6 +258,7 @@ public partial class GameState : Node
         ChdBalance = 0;
         PlayerName = "Junior Dev";
         Level = 1;
+        HomeLevel = 1;
         RewardMultiplier = 1.0f;
         CurrentDay = 1;
         ClockTimeInHours = 8.0f;
@@ -244,6 +283,7 @@ public partial class GameState : Node
         ChdBalance = s.ChdBalance;
         PlayerName = s.PlayerName ?? "Junior Dev";
         Level = s.Level;
+        HomeLevel = s.HomeLevel == 0 ? 1 : s.HomeLevel;
         RewardMultiplier = s.RewardMultiplier;
         CurrentDay = s.CurrentDay;
         ClockTimeInHours = s.ClockTimeInHours;
@@ -272,6 +312,7 @@ public partial class GameState : Node
             ChdBalance = ChdBalance,
             PlayerName = PlayerName,
             Level = Level,
+            HomeLevel = HomeLevel,
             RewardMultiplier = RewardMultiplier,
             CurrentDay = CurrentDay,
             ClockTimeInHours = ClockTimeInHours,

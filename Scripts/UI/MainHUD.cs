@@ -91,6 +91,16 @@ public partial class MainHUD : CanvasLayer
         UpdateOtherStats(); // initial display for the others
     }
 
+    public override void _ExitTree()
+    {
+        if (GameState.Instance != null)
+        {
+            GameState.Instance.CashChanged -= UpdateCash;
+            GameState.Instance.TimeChanged -= UpdateTime;
+            GameState.Instance.BurnoutChanged -= UpdateBurnout;
+        }
+    }
+
     private void UpdateOtherStats()
     {
         _chdLabel.Text   = $"{GameState.Instance.ChdBalance:N2} CHD";

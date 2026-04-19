@@ -1,6 +1,7 @@
 [gd_scene load_steps=2 format=3 uid="uid://workview"]
 
 [ext_resource type="Script" uid="uid://ca4riw6xaoaon" path="res://Scripts/WorkView.cs" id="1_work"]
+[ext_resource type="PackedScene" path="res://Scenes/Work/Minigames/MinigameHost.tscn" id="2_minigamehost"]
 
 [node name="WorkView" type="Control"]
 layout_mode = 3
@@ -90,10 +91,7 @@ custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 text = "Overtime (12 hrs) | +80 Burn  | +$1000"
 
-[node name="EndDayBtn" type="Button" parent="Panel/Margin/VBox/ShiftList"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-text = "End day → sleep until tomorrow (8:00 AM)"
+
 
 [node name="WorkingOverlay" type="ColorRect" parent="."]
 visible = false
@@ -121,3 +119,6 @@ grow_vertical = 2
 theme_override_font_sizes/font_size = 32
 text = "WORKING..."
 horizontal_alignment = 1
+
+[node name="MinigameHost" parent="." instance=ExtResource("2_minigamehost")]
+

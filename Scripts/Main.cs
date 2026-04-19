@@ -26,7 +26,7 @@ public partial class Main : Node2D
 			_room.LoadFurnitureFromSave(load.Furniture);
 		}
 
-		_shopDrawer    = GetNode<ShopDrawer>("ShopDrawer");
+		_shopDrawer    = GetNode<ShopDrawer>("ShopCanvas/ShopDrawer");
 		_viewContainer = GetNode<CanvasLayer>("Views");
 		_workView      = GetNode<WorkView>("Views/WorkView");
 
@@ -52,6 +52,15 @@ public partial class Main : Node2D
 			GD.Print("Market Button Clicked");
 			ToggleView("market");
 		};
+
+		GetNode<Button>("BottomMenu/Container/Panel/HBox/UpgradeBtn").Pressed += () =>
+		{
+			GD.Print("Upgrade Button Clicked");
+			GameState.Instance.TryUpgradeHome();
+		};
+
+		GameState.Instance.HomeLevelChanged += OnHomeLevelChanged;
+		UpdateUpgradeBtn();
 
 		GetNode<Button>("BottomMenu/Container/Panel/HBox/RestBtn").Pressed += () =>
 		{
@@ -100,5 +109,36 @@ public partial class Main : Node2D
 	private void ToggleEditMode()
 	{
 		_room.ToggleEditMode();
+	}
+
+	private void OnHomeLevelChanged(int lvl)
+	{
+		UpdateUpgradeBtn();
+	}
+
+	public override void _ExitTree()
+	{
+		if (GameState.Instance != null)
+		{
+			GameState.Instance.HomeLevelChanged -= OnHomeLevelChanged;
+		}
+	}
+
+	private void UpdateUpgradeBtn()
+	{
+		var btn = GetNode<Button>("BottomMenu/Container/Panel/HBox/UpgradeBtn");
+		int level = GameState.Instance.HomeLevel;
+		long cost = GameState.Instance.GetNextUpgradeCost();
+
+		if (level >= 3)
+		{
+			btn.Visible = false;
+		}
+		else
+		{
+			btn.Visible = true;
+			string tier = (level == 1) ? "Mid-Chad" : "Chad";
+			btn.Text = $"🏠 Upgrade to {tier} (${cost})";
+		}
 	}
 }
