@@ -315,7 +315,24 @@ public partial class XRPLManager : Node
 
 			var result = await _client.Submit(tx, wallet);
 			receipt.EngineResult = result?.EngineResult ?? "unknown";
-			receipt.TxHash = result?.TxJson?.Hash?.ToString() ?? Guid.NewGuid().ToString("N");
+			
+			// Robustly extract the hash
+			string hash = null;
+			if (result != null)
+			{
+				try
+				{
+					var jObj = JObject.Parse(JsonConvert.SerializeObject(result));
+					hash = jObj["tx_json"]?["hash"]?.ToString() 
+						?? jObj["transaction"]?["hash"]?.ToString()
+						?? jObj["Transaction"]?["Hash"]?.ToString()
+						?? jObj["TxJson"]?["Hash"]?.ToString()
+						?? jObj["TxJson"]?["hash"]?.ToString();
+				}
+				catch { }
+			}
+			
+			receipt.TxHash = hash ?? Guid.NewGuid().ToString("N");
 			receipt.SubmittedAt = DateTime.UtcNow;
 
 			if (receipt.EngineResult == "tesSUCCESS" || receipt.EngineResult == "terQUEUED")
@@ -361,11 +378,14 @@ public partial class XRPLManager : Node
 					float balance = float.Parse(line.Balance);
 					GD.Print($"On-chain CHD balance: {balance}");
 					GameState.Instance.ChdBalance = balance;
+					GameState.Instance.EmitSignal(GameState.SignalName.ChdBalanceChanged, balance);
 					return balance;
 				}
 			}
 
 			GD.Print("No CHD trustline found on-chain.");
+			GameState.Instance.ChdBalance = 0f;
+			GameState.Instance.EmitSignal(GameState.SignalName.ChdBalanceChanged, 0f);
 			return 0f;
 		}
 		catch (Exception e)
@@ -543,14 +563,14 @@ public partial class XRPLManager : Node
 			{
 				string body = await resp.Content.ReadAsStringAsync();
 				var data = JObject.Parse(body);
-				return data["chdToCashRate"]?.Value<float>() ?? 100f;
+				return data["chdToCashRate"]?.Value<float>() ?? 3.0f;
 			}
 		}
 		catch (Exception e)
 		{
 			GD.Print($"Rate fetch failed (using default): {e.Message}");
 		}
-		return 100.0f;
+		return 3.0f;
 	}
 
 	/// <summary>
@@ -587,6 +607,9 @@ public partial class XRPLManager : Node
 
 		conversion.Status = ConversionStatus.TxSubmitted;
 
+		GD.Print("Waiting 6 seconds for the ledger to close before verifying...");
+		await Task.Delay(6000);
+
 		// Step 2: Backend verifies tx on ledger and credits cash
 		try
 		{
@@ -620,6 +643,7 @@ public partial class XRPLManager : Node
 
 				// Only credit after backend confirms validated settlement
 				GameState.Instance.ChdBalance -= amountChd;
+				GameState.Instance.EmitSignal(GameState.SignalName.ChdBalanceChanged, GameState.Instance.ChdBalance);
 				GameState.Instance.AddCash(cashCredited);
 				EmitSignal(SignalName.TransactionUpdated, txReceipt.Id, "Validated");
 

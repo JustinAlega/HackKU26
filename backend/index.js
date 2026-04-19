@@ -29,7 +29,7 @@ const API_KEY = process.env.API_KEY || "";
 const XRPL_WSS = "wss://s.altnet.rippletest.net:51233";
 const FAUCET_URL = "https://faucet.altnet.rippletest.net/accounts";
 const TOKEN_CODE = "CHD";
-const CHD_TO_CASH_RATE = 100.0; // 1 CHD = $100 Cash
+const CHD_TO_CASH_RATE = 3.0; // 1 CHD = $3 Cash
 
 // ─── Global State ────────────────────────────────────────────────────────────
 
@@ -389,13 +389,38 @@ app.post("/api/economy/confirm-conversion", checkApiKey, async (req, res) => {
   await db.collection("conversions").insertOne(conversion);
 
   try {
-    // Look up the transaction on the XRPL ledger
+    // Look up the transaction on the XRPL ledger via account_tx
     const txResponse = await xrplClient.request({
-      command: "tx",
-      transaction: txHash,
+      command: "account_tx",
+      account: issuerWallet.classicAddress,
+      limit: 20,
     });
 
-    const tx = txResponse.result;
+    const upperHash = txHash ? txHash.toUpperCase() : "";
+    const found = txResponse.result.transactions.find((t) => {
+      const txData = t.tx || t.tx_json || Object.assign({}, t);
+      const h = txData.hash;
+      
+      const matchHash = h && upperHash && h.toUpperCase() === upperHash;
+      const matchTag = destinationTag && 
+                       txData.DestinationTag === destinationTag && 
+                       txData.Account === walletAddress;
+
+      return matchHash || matchTag;
+    });
+
+    if (!found) {
+      await failConversion(conversionId, "Transaction not found on ledger (might be too old or invalid)");
+      return res.status(400).json({
+        success: false,
+        error: "Transaction not found on ledger",
+        conversionId,
+      });
+    }
+
+    const tx = found.tx || found.tx_json || Object.assign({}, found);
+    tx.meta = found.meta;
+    tx.validated = found.validated;
 
     // ── Verification Step 1: Is the tx validated? ──
     if (!tx.validated) {
@@ -433,7 +458,16 @@ app.post("/api/economy/confirm-conversion", checkApiKey, async (req, res) => {
     }
 
     // ── Verification Step 4: Currency and issuer match ──
-    const amt = tx.Amount;
+    const amt = tx.Amount || tx.DeliverMax;
+    if (!amt) {
+      await failConversion(conversionId, "Missing Amount or DeliverMax in transaction");
+      return res.status(400).json({
+        success: false,
+        error: "Invalid transaction format",
+        conversionId,
+      });
+    }
+
     if (typeof amt === "string") {
       // XRP drops — not a CHD payment
       await failConversion(conversionId, "Payment is XRP, not CHD");

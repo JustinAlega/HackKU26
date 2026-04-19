@@ -6,6 +6,7 @@ public partial class Main : Node2D
 {
 	private CanvasLayer _viewContainer;
 	private WorkView _workView;
+	private MarketView _marketView;
 	private ShopDrawer _shopDrawer;
 	private IsometricRoom _room;
 	private NightCardOverlay _nightCard;
@@ -34,6 +35,9 @@ public partial class Main : Node2D
 			GameState.Instance.PendingLoad = null;
 			GameState.Instance.ApplySaveData(load);
 			_room.LoadFurnitureFromSave(load.Furniture);
+			
+			// Sync CHD balance from the ledger so it's always accurate on startup
+			_ = XRPLManager.Instance.FetchOnChainChdBalance();
 		}
 		
 		GameState.Instance.ChdBalanceChanged += OnChdBalanceChangedForAutoSave;
@@ -41,6 +45,7 @@ public partial class Main : Node2D
 		_shopDrawer    = GetNode<ShopDrawer>("ShopCanvas/ShopDrawer");
 		_viewContainer = GetNode<CanvasLayer>("Views");
 		_workView      = GetNode<WorkView>("Views/WorkView");
+		_marketView    = GetNode<MarketView>("Views/MarketView");
 
 		// Wire the shop drawer so Place buttons can talk to the room
 		_shopDrawer.Initialize(_room);
@@ -134,13 +139,35 @@ public partial class Main : Node2D
 		AutoSave();
 	}
 
+	private string _currentView = "";
+
 	private void ToggleView(string viewName)
 	{
-		_viewContainer.Visible = !_viewContainer.Visible;
-		if (_viewContainer.Visible && viewName == "work")
-			_workView.Open();
-		else
+		if (_viewContainer.Visible && _currentView == viewName)
+		{
+			// Close if clicking the same tab
+			_viewContainer.Visible = false;
+			_currentView = "";
 			_workView.Close();
+			_marketView.Visible = false;
+		}
+		else
+		{
+			// Open or switch tab
+			_viewContainer.Visible = true;
+			_currentView = viewName;
+			
+			if (viewName == "work")
+			{
+				_marketView.Visible = false;
+				_workView.Open();
+			}
+			else if (viewName == "market")
+			{
+				_workView.Close();
+				_marketView.Visible = true;
+			}
+		}
 	}
 
 	/// <summary>

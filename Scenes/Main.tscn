@@ -17,6 +17,7 @@
 [ext_resource type="Texture2D" uid="uid://bp2lor3vbctlq" path="res://Sprites/level3chadlite.png" id="10_hwpts"]
 [ext_resource type="Texture2D" uid="uid://byldsrg36niy7" path="res://Sprites/level2sub3.png" id="11_jyqft"]
 [ext_resource type="Texture2D" uid="uid://8igk4dmjgrnp" path="res://Sprites/level1chud.png" id="12_3tgeq"]
+[ext_resource type="PackedScene" uid="uid://marketview" path="res://Scenes/Market/MarketView.tscn" id="13_mktvw"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_c4ay3"]
 texture = ExtResource("4_erwvk")
@@ -119,6 +120,9 @@ texture = ExtResource("12_3tgeq")
 visible = false
 
 [node name="WorkView" parent="Views" unique_id=336235084 instance=ExtResource("5_work")]
+visible = false
+
+[node name="MarketView" parent="Views" unique_id=987654321 instance=ExtResource("13_mktvw")]
 visible = false
 
 [node name="BottomMenu" parent="." unique_id=1017901686 instance=ExtResource("6_menu")]

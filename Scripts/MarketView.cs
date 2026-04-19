@@ -8,15 +8,21 @@ public partial class MarketView : Control
     private Label _holdingsLabel;
     private Button _buyButton;
     private Button _sellButton;
-    
-    private float _currentRate = 0.50f; // $0.50 per CHD
+    private SpinBox _amountSpinBox;
+    private float _currentRate = 3.00f; // $3.00 per CHD
 
     public override void _Ready()
     {
-        _priceLabel = GetNode<Label>("VBoxContainer/PriceLabel");
-        _holdingsLabel = GetNode<Label>("VBoxContainer/HoldingsLabel");
-        _buyButton = GetNode<Button>("VBoxContainer/HBoxContainer/BuyButton");
-        _sellButton = GetNode<Button>("VBoxContainer/HBoxContainer/SellButton");
+        _priceLabel = GetNode<Label>("Panel/Margin/VBox/PriceLabel");
+        _holdingsLabel = GetNode<Label>("Panel/Margin/VBox/HoldingsLabel");
+        _buyButton = GetNode<Button>("Panel/Margin/VBox/HBoxContainer/BuyButton");
+        _sellButton = GetNode<Button>("Panel/Margin/VBox/HBoxContainer/SellButton");
+        
+        var closeBtn = GetNode<Button>("Panel/Margin/VBox/Header/CloseBtn");
+        closeBtn.Pressed += () => Visible = false;
+
+        _amountSpinBox = GetNode<SpinBox>("Panel/Margin/VBox/AmountHBox/AmountSpinBox");
+        _amountSpinBox.ValueChanged += (v) => UpdateUI();
 
         // One-way economy: Cash -> CHD conversion is disabled.
         _buyButton.Disabled = true;
@@ -50,15 +56,15 @@ public partial class MarketView : Control
     private void UpdateUI()
     {
         _holdingsLabel.Text = $"Holdings: {GameState.Instance.ChdBalance:F2} CHD";
-        _sellButton.Disabled = GameState.Instance.ChdBalance <= 0;
+        float val = _amountSpinBox != null ? (float)_amountSpinBox.Value : 1.0f;
+        _sellButton.Disabled = GameState.Instance.ChdBalance < val || val <= 0;
     }
 
     private async void OnSellPressed()
     {
-        // For simplicity, we convert 1 CHD at a time.
-        float amountToSell = 1.0f;
+        float amountToSell = (float)_amountSpinBox.Value;
         
-        if (GameState.Instance.ChdBalance >= amountToSell)
+        if (GameState.Instance.ChdBalance >= amountToSell && amountToSell > 0)
         {
             _sellButton.Disabled = true; // prevent double clicks
             _sellButton.Text = "Converting...";
@@ -74,7 +80,7 @@ public partial class MarketView : Control
                 GD.PrintErr("Conversion failed.");
             }
             
-            _sellButton.Text = "Sell 1 CHD";
+            _sellButton.Text = "Sell CHD";
             UpdateUI();
         }
     }
