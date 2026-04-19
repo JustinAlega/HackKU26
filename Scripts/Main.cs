@@ -35,6 +35,8 @@ public partial class Main : Node2D
 			GameState.Instance.ApplySaveData(load);
 			_room.LoadFurnitureFromSave(load.Furniture);
 		}
+		
+		GameState.Instance.ChdBalanceChanged += OnChdBalanceChangedForAutoSave;
 
 		_shopDrawer    = GetNode<ShopDrawer>("ShopCanvas/ShopDrawer");
 		_viewContainer = GetNode<CanvasLayer>("Views");
@@ -108,8 +110,28 @@ public partial class Main : Node2D
 				{
 					GD.PrintErr("Failed to setup trustline: " + trustReceipt.FailureReason);
 				}
+
+				AutoSave();
 			}
 		}
+	}
+
+	private async void AutoSave()
+	{
+		int slot = GameState.Instance.ActiveSaveSlot;
+		if (slot is >= 1 and <= 3)
+		{
+			GD.Print("Auto-saving game state to persist wallet and balance...");
+			var data = GameState.Instance.BuildSaveData(_room);
+			bool ok = await SaveApi.SaveSlotAsync(slot, data);
+			if (ok) GD.Print("Auto-save complete.");
+			else GD.PrintErr("Auto-save failed.");
+		}
+	}
+
+	private void OnChdBalanceChangedForAutoSave(float newBalance)
+	{
+		AutoSave();
 	}
 
 	private void ToggleView(string viewName)
@@ -216,6 +238,7 @@ public partial class Main : Node2D
 			GameState.Instance.LoanSharkShown -= OnLoanSharkShown;
 			GameState.Instance.LoanDefaulted -= OnLoanDefaulted;
 			GameState.Instance.CashChanged -= OnCashChangedForLoanUi;
+			GameState.Instance.ChdBalanceChanged -= OnChdBalanceChangedForAutoSave;
 		}
 	}
 
