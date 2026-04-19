@@ -1,0 +1,90 @@
+[gd_scene format=3 uid="uid://bottommenu"]
+
+[node name="BottomMenu" type="CanvasLayer"]
+
+[node name="Container" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -80.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="BgStrip" type="ColorRect" parent="Container"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.06, 0.06, 0.1, 0.82)
+
+[node name="Panel" type="PanelContainer" parent="Container"]
+custom_minimum_size = Vector2(720, 60)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -70.0
+offset_right = 360.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="HBox" type="HBoxContainer" parent="Container/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="WorkBtn" type="Button" parent="Container/Panel/HBox"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "Career"
+theme_override_font_sizes/font_size = 16
+
+[node name="EditBtn" type="Button" parent="Container/Panel/HBox"]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+text = "Edit"
+theme_override_font_sizes/font_size = 16
+
+[node name="MarketBtn" type="Button" parent="Container/Panel/HBox"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "Market"
+theme_override_font_sizes/font_size = 16
+
+[node name="UpgradeBtn" type="Button" parent="Container/Panel/HBox"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "Upgrade"
+theme_override_font_sizes/font_size = 16
+
+[node name="LoanSharkBtn" type="Button" parent="Container/Panel/HBox"]
+visible = false
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.65, 0.2, 1)
+text = "Loan shark"
+theme_override_font_sizes/font_size = 15
+
+[node name="RepayLoanBtn" type="Button" parent="Container/Panel/HBox"]
+visible = false
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.45, 1)
+text = "Repay loan"
+theme_override_font_sizes/font_size = 15
+
+[node name="RestBtn" type="Button" parent="Container/Panel/HBox"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.843137, 0, 1)
+text = "Rest"
+theme_override_font_sizes/font_size = 16

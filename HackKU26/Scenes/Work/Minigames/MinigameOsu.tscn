@@ -1,0 +1,40 @@
+[gd_scene load_steps=2 format=3 uid="uid://minigameosu"]
+
+[ext_resource type="Script" path="res://Scripts/Work/Minigames/MinigameOsu.cs" id="1_osu"]
+
+[node name="MinigameOsu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_osu")
+
+[node name="UI" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 40.0
+grow_horizontal = 2
+alignment = 1
+theme_override_constants/separation = 40
+
+[node name="ScoreLabel" type="Label" parent="UI"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Hits: 0/15"
+
+[node name="TimeLabel" type="Label" parent="UI"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Time: 12.0s"
+
+[node name="SpawnArea" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 50.0
+grow_horizontal = 2
+grow_vertical = 2

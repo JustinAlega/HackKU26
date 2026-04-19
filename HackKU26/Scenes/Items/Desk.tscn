@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://s533x41jlpyg" path="res://Scripts/Isometric/IsometricItem.cs" id="1_item"]
+
+[node name="Desk" type="Sprite2D"]
+script = ExtResource("1_item")
+item_name = "Desk"
+base_grid_size = Vector2i(1, 2)
