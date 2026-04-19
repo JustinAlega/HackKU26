@@ -10,8 +10,8 @@
 [ext_resource type="PackedScene" uid="uid://workview" path="res://Scenes/Work/WorkView.tscn" id="5_work"]
 [ext_resource type="Texture2D" uid="uid://xbr0wmakb0d4" path="res://Sprites/kubody.png" id="6_346fj"]
 [ext_resource type="PackedScene" uid="uid://bottommenu" path="res://Scenes/UI/BottomMenu.tscn" id="6_menu"]
-[ext_resource type="PackedScene" path="res://Scenes/UI/NightCardOverlay.tscn" id="7_night"]
 [ext_resource type="Texture2D" uid="uid://dctwvu5fxxarp" path="res://Sprites/sntbody.png" id="7_0sclb"]
+[ext_resource type="PackedScene" uid="uid://bkbgwwu4j1u73" path="res://Scenes/UI/NightCardOverlay.tscn" id="7_night"]
 [ext_resource type="Texture2D" uid="uid://485xa2eafuo3" path="res://Sprites/chadbody.png" id="8_sxkr1"]
 [ext_resource type="Texture2D" uid="uid://uqvinphpb10s" path="res://Sprites/level4chad.png" id="9_fq0cl"]
 [ext_resource type="Texture2D" uid="uid://bp2lor3vbctlq" path="res://Sprites/level3chadlite.png" id="10_hwpts"]
@@ -64,12 +64,12 @@ scale = Vector2(1.5557432, 1.4645162)
 texture = ExtResource("4_erwvk")
 
 [node name="BaseBodyMonitor" type="Sprite2D" parent="IsometricRoom/Character" unique_id=1054276619]
-visible = false
 position = Vector2(-276.62503, -308.5625)
 scale = Vector2(1.1294248, 1.1110405)
 texture = ExtResource("5_2w5on")
 
 [node name="Kubody" type="Sprite2D" parent="IsometricRoom/Character" unique_id=1175209172]
+visible = false
 position = Vector2(-274.625, -312.50003)
 scale = Vector2(1.1364734, 1.1404498)
 texture = ExtResource("6_346fj")
@@ -123,4 +123,4 @@ visible = false
 
 [node name="BottomMenu" parent="." unique_id=1017901686 instance=ExtResource("6_menu")]
 
-[node name="NightCardOverlay" parent="." instance=ExtResource("7_night")]
+[node name="NightCardOverlay" parent="." unique_id=1545614627 instance=ExtResource("7_night")]

@@ -162,11 +162,11 @@ scale = Vector2(3.365556, 3.6055558)
 texture = ExtResource("6_5dcil")
 
 [node name="Chadstancedup" type="Sprite2D" parent="." unique_id=1016695317]
-position = Vector2(395, 614)
+position = Vector2(360, 658)
 scale = Vector2(4.4255557, 3.943889)
 texture = ExtResource("7_iffca")
 
 [node name="Logo" type="Sprite2D" parent="." unique_id=1902401452]
-position = Vector2(942.25, 200.25002)
-scale = Vector2(1.0874499, 1.0581396)
+position = Vector2(929.75, 192.75002)
+scale = Vector2(1.1208277, 1.1079735)
 texture = ExtResource("8_o6jpy")
