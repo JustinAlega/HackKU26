@@ -96,7 +96,18 @@ public partial class Main : Node2D
 			string address = await XRPLManager.Instance.CreateWallet();
 			if (!string.IsNullOrEmpty(address))
 			{
-				// HUD updates itself
+				GD.Print("Waiting 5 seconds for faucet funding to settle on ledger...");
+				await Task.Delay(5000); // Wait for ledger to close
+				GD.Print("Setting up CHD trustline...");
+				var trustReceipt = await XRPLManager.Instance.SetupTrustline();
+				if (trustReceipt.Status == TxStatus.Validated || trustReceipt.Status == TxStatus.Submitted)
+				{
+					GD.Print("Trustline established.");
+				}
+				else
+				{
+					GD.PrintErr("Failed to setup trustline: " + trustReceipt.FailureReason);
+				}
 			}
 		}
 	}

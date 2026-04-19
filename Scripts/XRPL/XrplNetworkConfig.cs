@@ -74,15 +74,15 @@ public static class XrplNetworkConfig
     // ─── Backend ─────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Base URL for the backend API. Read from HACKKU_SAVE_API env var.
+    /// Base URL for the XRPL Node.js backend API. Read from HACKKU_XRPL_API env var.
     /// Falls back to localhost:3000 for local dev.
     /// </summary>
     public static string BackendBaseUrl
     {
         get
         {
-            string env = Godot.OS.GetEnvironment("HACKKU_SAVE_API")?.Trim().TrimEnd('/');
-            return string.IsNullOrEmpty(env) ? "http://localhost:3000" : env;
+            string env = Godot.OS.GetEnvironment("HACKKU_XRPL_API")?.Trim().TrimEnd('/');
+            return string.IsNullOrEmpty(env) ? "http://127.0.0.1:3000" : env;
         }
     }
 }

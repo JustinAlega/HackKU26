@@ -148,6 +148,39 @@ public partial class XRPLManager : Node
 		}
 	}
 
+	/// <summary>Ensures the wallet exists on ledger and has a trustline.</summary>
+	public async Task EnsureWalletReady()
+	{
+		if (string.IsNullOrEmpty(GameState.Instance.WalletAddress))
+		{
+			GD.PrintErr("Wallet address missing! Creating new wallet...");
+			await CreateWallet();
+			await Task.Delay(5000);
+			await SetupTrustline();
+			await Task.Delay(5000); // Wait for trustline to settle
+			return;
+		}
+
+		try
+		{
+			await EnsureConnected();
+			var request = new AccountInfoRequest(GameState.Instance.WalletAddress);
+			await _client.AccountInfo(request);
+		}
+		catch (Exception e) when (e.Message.Contains("actNotFound") || e.Message.Contains("Account not found"))
+		{
+			GD.PrintErr("Account not found on ledger! Funding now...");
+			await FundAccount(GameState.Instance.WalletAddress);
+			await Task.Delay(5000);
+			await SetupTrustline();
+			await Task.Delay(5000); // Wait for trustline to settle
+		}
+		catch (Exception e)
+		{
+			GD.PrintErr($"EnsureWalletReady check failed: {e.Message}");
+		}
+	}
+
 	/// <summary>
 	/// Fund a Testnet account via the official XRPL faucet HTTP API.
 	/// POST https://faucet.altnet.rippletest.net/accounts
@@ -417,6 +450,9 @@ public partial class XRPLManager : Node
 
 		try
 		{
+			await EnsureWalletReady();
+			receipt.DestinationAddress = GameState.Instance.WalletAddress;
+
 			string playerId = SaveApi.GetOrCreatePlayerId();
 			var payload = new
 			{
@@ -448,9 +484,41 @@ public partial class XRPLManager : Node
 			}
 			else
 			{
-				receipt.Status = TxStatus.Failed;
-				receipt.FailureReason = body;
-				GD.PrintErr($"CHD reward failed: {body}");
+				if (body.Contains("tecNO_DST"))
+				{
+					GD.PrintErr("Backend reported tecNO_DST! Funding account via faucet and setting up trustline...");
+					await FundAccount(GameState.Instance.WalletAddress);
+					await Task.Delay(5000);
+					await SetupTrustline();
+					await Task.Delay(5000);
+					
+					GD.Print("Retrying CHD reward request...");
+					var retryResp = await _http.PostAsync($"{XrplNetworkConfig.BackendBaseUrl}/api/rewards/chd", content);
+					string retryBody = await retryResp.Content.ReadAsStringAsync();
+					if (retryResp.IsSuccessStatusCode)
+					{
+						var data = JObject.Parse(retryBody);
+						receipt.TxHash = data["txHash"]?.ToString();
+						receipt.Status = TxStatus.Validated;
+						receipt.ValidatedAt = DateTime.UtcNow;
+						receipt.EngineResult = "tesSUCCESS";
+
+						GameState.Instance.AddChd(amount);
+						GD.Print($"CHD reward validated on retry: {receipt.TxHash}");
+					}
+					else
+					{
+						receipt.Status = TxStatus.Failed;
+						receipt.FailureReason = retryBody;
+						GD.PrintErr($"CHD reward failed on retry: {retryBody}");
+					}
+				}
+				else
+				{
+					receipt.Status = TxStatus.Failed;
+					receipt.FailureReason = body;
+					GD.PrintErr($"CHD reward failed: {body}");
+				}
 			}
 		}
 		catch (Exception e)
