@@ -79,11 +79,13 @@ public partial class MainHUD : CanvasLayer
         if (GameState.Instance == null) return;
 
         GameState.Instance.CashChanged += UpdateCash;
+        GameState.Instance.ChdBalanceChanged += UpdateChd;
         GameState.Instance.TimeChanged += UpdateTime;
         GameState.Instance.BurnoutChanged += UpdateBurnout;
 
         // Initialize display
         UpdateCash(GameState.Instance.Cash);
+        UpdateChd(GameState.Instance.ChdBalance);
         UpdateTime(GameState.Instance.CurrentDay, GameState.Instance.ClockTimeInHours);
         UpdateBurnout(GameState.Instance.Burnout);
         UpdateOtherStats(); // initial display for the others
@@ -98,6 +100,11 @@ public partial class MainHUD : CanvasLayer
     private void UpdateCash(long newAmount)
     {
         _cashLabel.Text = $"${newAmount:N0}";
+    }
+
+    private void UpdateChd(float newBalance)
+    {
+        _chdLabel.Text = $"{newBalance:N2} CHD";
     }
 
     private void UpdateTime(int day, float timeInHours)

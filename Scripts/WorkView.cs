@@ -110,7 +110,7 @@ public partial class WorkView : Control
         else
         {
             btn.Disabled = false;
-            btn.Text = $"{hrs} hr Shift  |  +${pay}";
+            btn.Text = $"{hrs} hr Shift  |  +{pay} CHD";
         }
     }
 
@@ -133,7 +133,7 @@ public partial class WorkView : Control
         }
     }
 
-    private void OnShiftCompleted(long payout)
+    private void OnShiftCompleted(float payout)
     {
         _workingOverlay.Visible = false;
         GetNode<Control>("Panel").Visible = true; 

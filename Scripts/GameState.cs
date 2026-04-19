@@ -27,7 +27,7 @@ public partial class GameState : Node
     private float _burnoutRecoveryRate = 5.0f; // recovers 5 burnout per real-time second when not working
     
     [Signal] public delegate void TimeChangedEventHandler(int day, float timeInHours);
-    [Signal] public delegate void ShiftCompletedEventHandler(long earnedCash);
+    [Signal] public delegate void ShiftCompletedEventHandler(float earnedChd);
     [Signal] public delegate void BurnoutChangedEventHandler(float burnout);
     [Signal] public delegate void DayStartedEventHandler(int day);
     // ────────────────────────────────────────────────────────────────────────
@@ -70,10 +70,11 @@ public partial class GameState : Node
                 ClockTimeInHours = _fastForwardTarget;
                 _fastForwardTarget = -1f;
                 
-                // Payout
-                AddCash(_pendingShiftReward);
-                EmitSignal(SignalName.ShiftCompleted, _pendingShiftReward);
-                GD.Print($"Shift complete. Earned ${_pendingShiftReward}");
+                // Payout in CHD (on-chain, verifiable in wallet)
+                float chdReward = _pendingShiftReward;
+                IssueChdRewardAsync(chdReward);
+                EmitSignal(SignalName.ShiftCompleted, chdReward);
+                GD.Print($"Shift complete. Earned {chdReward} CHD");
                 _pendingShiftReward = 0;
                 
                 // If it pushes past midnight, we roll over. 
@@ -135,7 +136,7 @@ public partial class GameState : Node
         if (_fastForwardTarget > 0) return false;
         if (!CanTakeWorkShift(durationInHours, burnoutCost)) return false;
 
-        GD.Print($"Starting {durationInHours}h shift for ${reward} (Costs {burnoutCost} Burnout)");
+        GD.Print($"Starting {durationInHours}h shift for {reward} CHD (Costs {burnoutCost} Burnout)");
 
         HasWorkedToday = true;
         Burnout = Mathf.Clamp(Burnout + burnoutCost, 0f, 100f);
@@ -150,6 +151,38 @@ public partial class GameState : Node
     {
         Cash += amount;
         EmitSignal(SignalName.CashChanged, Cash);
+    }
+
+    public void AddChd(float amount)
+    {
+        ChdBalance += amount;
+        EmitSignal(SignalName.ChdBalanceChanged, ChdBalance);
+    }
+
+    /// <summary>
+    /// Fire-and-forget wrapper: requests CHD issuance from the backend/XRPL.
+    /// The backend validates the event and submits a Payment from Issuer -> Player on-chain.
+    /// </summary>
+    private async void IssueChdRewardAsync(float amount)
+    {
+        if (XRPLManager.Instance == null)
+        {
+            GD.PrintErr("XRPLManager not available — crediting CHD locally only.");
+            AddChd(amount);
+            return;
+        }
+
+        bool success = await XRPLManager.Instance.Backend_RequestChdReward(amount, "shift_complete");
+        if (success)
+        {
+            // Backend_RequestChdReward already updates ChdBalance internally.
+            // Emit signal so HUD refreshes.
+            EmitSignal(SignalName.ChdBalanceChanged, ChdBalance);
+        }
+        else
+        {
+            GD.PrintErr("CHD reward issuance failed.");
+        }
     }
 
     /// <summary>
@@ -179,6 +212,7 @@ public partial class GameState : Node
     }
 
     [Signal] public delegate void CashChangedEventHandler(long newAmount);
+    [Signal] public delegate void ChdBalanceChangedEventHandler(float newBalance);
 
     public void ResetToDefaults()
     {
