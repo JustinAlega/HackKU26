@@ -630,6 +630,39 @@ app.get("/api/conversions/:pid", checkApiKey, async (req, res) => {
   }
 });
 
+// ─── MPT Authorize Endpoint (Hackathon workaround) ─────────
+// The Godot C# XRPL SDK is slightly outdated and cannot sign MPTokenAuthorize.
+// For the hackathon, we pass the local seed here so the backend xrpl.js can do it.
+app.post("/api/mpt/authorize", async (req, res) => {
+  const { walletSeed, mptIssuanceId } = req.body;
+  
+  if (!walletSeed || !mptIssuanceId) {
+    return res.status(400).json({ success: false, error: "Missing seed or mptIssuanceId" });
+  }
+
+  try {
+    const playerWallet = xrpl.Wallet.fromSeed(walletSeed);
+    
+    const tx = {
+      TransactionType: "MPTokenAuthorize",
+      Account: playerWallet.classicAddress,
+      MPTokenIssuanceID: mptIssuanceId
+    };
+
+    const response = await xrplClient.submitAndWait(tx, { wallet: playerWallet });
+
+    if (response.result.meta.TransactionResult === "tesSUCCESS" || 
+        response.result.meta.TransactionResult === "tecMPTokenExists") {
+      return res.json({ success: true });
+    } else {
+      return res.status(400).json({ success: false, error: response.result.meta.TransactionResult });
+    }
+  } catch (err) {
+    console.error("MPTokenAuthorize error:", err);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // ─── Health Check ────────────────────────────────────────────────────────────
 
 app.get("/api/health", (req, res) => {

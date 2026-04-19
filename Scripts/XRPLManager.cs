@@ -702,14 +702,30 @@ public partial class XRPLManager : Node
 		GD.Print("Waiting 6 seconds for the ledger to close before issuing MPT...");
 		await Task.Delay(6000);
 
-		// Step 2: Inform Cloudflare Worker to issue the MPT
+		// Step 2: Ask backend to Authorize the MPT for the player (Hackathon workaround)
 		try
 		{
+			string mptId = "00FE2C7873EE9ECB0EF973839D5BCCCCEA8326131A17D329";
+			
+			GD.Print("Authorizing MPT trustline...");
+			var authPayload = new { walletSeed = GameState.Instance.WalletSeed, mptIssuanceId = mptId };
+			var authContent = new StringContent(JsonConvert.SerializeObject(authPayload), Encoding.UTF8, "application/json");
+			var authResp = await _http.PostAsync($"{XrplNetworkConfig.BackendBaseUrl}/api/mpt/authorize", authContent);
+			
+			if (!authResp.IsSuccessStatusCode)
+			{
+				string err = await authResp.Content.ReadAsStringAsync();
+				GD.PrintErr($"Failed to authorize MPT: {err}");
+				return false;
+			}
+			GD.Print("MPT Authorized!");
+
+			// Step 3: Inform Cloudflare Worker to issue the MPT
 			string playerId = SaveApi.GetOrCreatePlayerId();
 			var payload = new
 			{
 				action = "send_mpt",
-				mptIssuanceID = "00FE2C7873EE9ECB0EF973839D5BCCCCEA8326131A17D329",
+				mptIssuanceID = mptId,
 				destination = GameState.Instance.WalletAddress,
 				value = "1",
 				walletAddress = GameState.Instance.WalletAddress,
