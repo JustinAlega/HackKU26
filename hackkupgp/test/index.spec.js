@@ -13,7 +13,7 @@ function testEnv(overrides = {}) {
 	return {
 		WEBHOOK_SECRET: "test-webhook-secret",
 		XRPL_SEED: /** @type {string} */ (w.seed),
-		XRPL_WS: "wss://s.devnet.rippletest.net:51233",
+		XRPL_WS: "wss://s.altnet.rippletest.net:51233",
 		...overrides,
 	};
 }

@@ -5,7 +5,7 @@
  *   XRPL_SEED       — family seed (s...) of the signing account
  *   WEBHOOK_SECRET  — shared secret; caller must send Authorization: Bearer <WEBHOOK_SECRET>
  *
- * Public var (wrangler.jsonc): XRPL_WS — rippled WebSocket URL (default Devnet in config).
+ * Public var (wrangler.jsonc): XRPL_WS — rippled WebSocket URL (Testnet, same family as backend XRPL_WSS).
  *
  * MPT tx shapes match XRPL docs:
  * https://xrpl.org/docs/tutorials/tokens/mpts/sending-mpts-in-javascript
@@ -149,7 +149,7 @@ export default {
 				);
 			}
 
-			const wss = env.XRPL_WS || "wss://s.devnet.rippletest.net:51233";
+			const wss = env.XRPL_WS || "wss://s.altnet.rippletest.net:51233";
 			const wallet = Wallet.fromSeed(xrplSeed);
 			const client = new Client(wss);
 			await client.connect();
@@ -175,7 +175,7 @@ export default {
 		}
 
 		if (action === "authorize_mpt") {
-			const wss = env.XRPL_WS || "wss://s.devnet.rippletest.net:51233";
+			const wss = env.XRPL_WS || "wss://s.altnet.rippletest.net:51233";
 			const wallet = Wallet.fromSeed(xrplSeed);
 			const client = new Client(wss);
 			await client.connect();
