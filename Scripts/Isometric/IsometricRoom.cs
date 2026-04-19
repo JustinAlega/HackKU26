@@ -271,6 +271,39 @@ public partial class IsometricRoom : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        // Pick up item (Left click = Reposition, Right click = Return)
+        if (IsEditMode && !_isPlacingItem && @event is InputEventMouseButton mbPick && mbPick.Pressed)
+        {
+            if (mbPick.ButtonIndex == MouseButton.Left || mbPick.ButtonIndex == MouseButton.Right)
+            {
+                Vector2 floorMouse = _floorLayer.GetLocalMousePosition();
+                Vector2I gridPos   = _floorLayer.LocalToMap(floorMouse);
+
+                IsometricItem clickedItem = GetItemAtCell(gridPos);
+                if (clickedItem != null)
+                {
+                    string itemId = clickedItem.ItemId;
+                    int rot = clickedItem.RotationIndex;
+                    
+                    RemoveItem(clickedItem);
+                    clickedItem.QueueFree();
+
+                    if (mbPick.ButtonIndex == MouseButton.Left)
+                    {
+                        // Reposition
+                        BeginPlacingItem(itemId, rot);
+                    }
+                    else
+                    {
+                        // Return to inventory
+                        GD.Print($"Returned {itemId} to inventory.");
+                    }
+                    GetViewport().SetInputAsHandled();
+                    return;
+                }
+            }
+        }
+
         // Camera drag — only when NOT placing
         if (!_isPlacingItem && @event is InputEventMouseButton mb)
         {
@@ -311,7 +344,7 @@ public partial class IsometricRoom : Node2D
 
     // ─── Placement API ────────────────────────────────────────────────────────
 
-    public void BeginPlacingItem(string itemId)
+    public void BeginPlacingItem(string itemId, int initialRot = 0)
     {
         CancelPlacing();   // clean up any previous preview
 
@@ -320,6 +353,11 @@ public partial class IsometricRoom : Node2D
 
         _previewItem = CreateItem(itemId);
         if (_previewItem == null) { _isPlacingItem = false; return; }
+
+        while (_previewItem.RotationIndex != initialRot)
+        {
+            _previewItem.Rotate90CW();
+        }
 
         _previewItem.SetPreview(true, true);
         _itemContainer.AddChild(_previewItem);
@@ -397,6 +435,46 @@ public partial class IsometricRoom : Node2D
     }
 
     // ─── Item placement ───────────────────────────────────────────────────────
+
+    private IsometricItem GetItemAtCell(Vector2I cell)
+    {
+        foreach (var kvp in _placedItems)
+        {
+            var rootPos = kvp.Key;
+            var item = kvp.Value;
+            for (int x = 0; x < item.GridSize.X; x++)
+            for (int y = 0; y < item.GridSize.Y; y++)
+            {
+                if (rootPos.X + x == cell.X && rootPos.Y + y == cell.Y)
+                    return item;
+            }
+        }
+        return null;
+    }
+
+    public void RemoveItem(IsometricItem item)
+    {
+        Vector2I rootPos = default;
+        bool found = false;
+        foreach (var kvp in _placedItems)
+        {
+            if (kvp.Value == item)
+            {
+                rootPos = kvp.Key;
+                found = true;
+                break;
+            }
+        }
+        if (!found) return;
+
+        for (int x = 0; x < item.GridSize.X; x++)
+        for (int y = 0; y < item.GridSize.Y; y++)
+            _occupiedCells.Remove(new Vector2I(rootPos.X + x, rootPos.Y + y));
+
+        _placedItems.Remove(rootPos);
+        item.GetParent()?.RemoveChild(item);
+        UpdateHighlights();
+    }
 
     public bool PlaceItem(IsometricItem item, Vector2I gridPos)
     {

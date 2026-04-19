@@ -140,7 +140,6 @@ public partial class IsometricItem : Sprite2D
             {
                 PlayBounce();
                 GD.Print($"Clicked on {ItemName}");
-                GetViewport().SetInputAsHandled();
             }
         }
     }
