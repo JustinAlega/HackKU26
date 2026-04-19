@@ -8,6 +8,7 @@ public partial class MarketView : Control
     private Label _holdingsLabel;
     private Button _buyButton;
     private Button _sellButton;
+    private Button _chadShirtBtn;
     private SpinBox _amountSpinBox;
     private float _currentRate = 3.00f; // $3.00 per CHD
 
@@ -29,6 +30,9 @@ public partial class MarketView : Control
         _buyButton.Text = "Buy (Disabled)";
         
         _sellButton.Pressed += OnSellPressed;
+
+        _chadShirtBtn = GetNode<Button>("Panel/Margin/VBox/MptContainer/ChadShirtBtn");
+        _chadShirtBtn.Pressed += OnBuyChadShirtPressed;
 
         // Start rate fetching loop
         CallDeferred(nameof(StartRateUpdates));
@@ -58,6 +62,11 @@ public partial class MarketView : Control
         _holdingsLabel.Text = $"Holdings: {GameState.Instance.ChdBalance:F2} CHD";
         float val = _amountSpinBox != null ? (float)_amountSpinBox.Value : 1.0f;
         _sellButton.Disabled = GameState.Instance.ChdBalance < val || val <= 0;
+        
+        if (_chadShirtBtn != null)
+        {
+            _chadShirtBtn.Disabled = GameState.Instance.ChdBalance < 2000;
+        }
     }
 
     private async void OnSellPressed()
@@ -81,6 +90,30 @@ public partial class MarketView : Control
             }
             
             _sellButton.Text = "Sell CHD";
+            UpdateUI();
+        }
+    }
+
+    private async void OnBuyChadShirtPressed()
+    {
+        if (GameState.Instance.ChdBalance >= 2000)
+        {
+            _chadShirtBtn.Disabled = true;
+            _chadShirtBtn.Text = "Purchasing...";
+            
+            bool success = await XRPLManager.Instance.BuyMptItem("chadbody", 2000);
+            
+            if (success)
+            {
+                GD.Print("Successfully purchased chadbody MPT!");
+                // Here we would swap out the sprite visually
+            }
+            else
+            {
+                GD.PrintErr("MPT Purchase failed.");
+            }
+            
+            _chadShirtBtn.Text = "Buy Chad Body Shirt\nCost: 2,000 CHD";
             UpdateUI();
         }
     }

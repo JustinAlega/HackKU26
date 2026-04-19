@@ -49,6 +49,11 @@ public partial class XRPLManager : Node
 	public List<ConversionReceipt> RecentConversions { get; } = new List<ConversionReceipt>();
 	private const int MaxHistory = 50;
 
+	public static readonly System.Collections.Generic.Dictionary<string, string> MptNames = new()
+	{
+		{ "00FE2C7873EE9ECB0EF973839D5BCCCCEA8326131A17D329", "Rare Chad Body Shirt" }
+	};
+
 	[Signal] public delegate void TransactionUpdatedEventHandler(string receiptId, string status);
 
 	public override void _Ready()
@@ -430,7 +435,12 @@ public partial class XRPLManager : Node
 					{
 						string mptIssuanceId = obj["MPTokenIssuanceID"]?.ToString() ?? "unknown";
 						string mptBalance = obj["MPTAmount"]?.ToString() ?? "0";
-						badges.Add($"MPT:{mptIssuanceId}:bal={mptBalance}");
+						
+						string displayName = MptNames.ContainsKey(mptIssuanceId) 
+							? MptNames[mptIssuanceId] 
+							: $"MPT ({mptIssuanceId.Substring(0, 8)}...)";
+							
+						badges.Add($"{displayName}: {mptBalance}");
 					}
 				}
 			}
@@ -652,10 +662,11 @@ public partial class XRPLManager : Node
 			}
 			else
 			{
+				var data = JObject.Parse(body);
 				conversion.Status = ConversionStatus.Failed;
-				conversion.FailureReason = body;
-				txReceipt.Status = TxStatus.RejectedVerification;
-				txReceipt.FailureReason = body;
+				conversion.FailureReason = data["error"]?.ToString() ?? "Backend rejection";
+				txReceipt.Status = TxStatus.Failed;
+				EmitSignal(SignalName.TransactionUpdated, txReceipt.Id, "Failed");
 				GD.PrintErr($"Conversion verification failed: {body}");
 				return false;
 			}
@@ -664,7 +675,110 @@ public partial class XRPLManager : Node
 		{
 			conversion.Status = ConversionStatus.Failed;
 			conversion.FailureReason = e.Message;
-			GD.PrintErr($"Conversion confirmation failed: {e.Message}");
+			txReceipt.Status = TxStatus.Failed;
+			EmitSignal(SignalName.TransactionUpdated, txReceipt.Id, "Failed");
+			GD.PrintErr($"Conversion failed: {e.Message}");
+			return false;
+		}
+	}
+
+	/// <summary>
+	/// Purchases an MPT item from the market.
+	/// Sends CHD to the Treasury, then asks the Cloudflare worker to issue the MPT.
+	/// </summary>
+	public async Task<bool> BuyMptItem(string itemId, float amountChd)
+	{
+		GD.Print($"Purchasing MPT: {itemId} for {amountChd} CHD");
+
+		// Step 1: Transfer CHD to Treasury
+		var txReceipt = await TransferChdToTreasury(amountChd);
+
+		if (txReceipt.Status == TxStatus.Failed)
+		{
+			GD.PrintErr("MPT purchase aborted: on-chain transfer failed.");
+			return false;
+		}
+
+		GD.Print("Waiting 6 seconds for the ledger to close before issuing MPT...");
+		await Task.Delay(6000);
+
+		// Step 2: Inform Cloudflare Worker to issue the MPT
+		try
+		{
+			string playerId = SaveApi.GetOrCreatePlayerId();
+			var payload = new
+			{
+				action = "send_mpt",
+				mptIssuanceID = "00FE2C7873EE9ECB0EF973839D5BCCCCEA8326131A17D329",
+				destination = GameState.Instance.WalletAddress,
+				value = "1",
+				walletAddress = GameState.Instance.WalletAddress,
+				txHash = txReceipt.TxHash,
+				amountChd,
+				itemId,
+				playerId,
+				destinationTag = txReceipt.DestinationTag
+			};
+
+			var content = new StringContent(
+				JsonConvert.SerializeObject(payload),
+				Encoding.UTF8, "application/json");
+
+			string workerUrl = "https://hackkupgp.pgphackku.workers.dev/webhook";
+			
+			// Note: The teammate needs to provide the webhook secret.
+			// Currently using a placeholder "YOUR_SECRET_HERE"
+			string webhookSecret = "asdf"; 
+			
+			using var request = new HttpRequestMessage(HttpMethod.Post, workerUrl);
+			request.Headers.Add("Authorization", $"Bearer {webhookSecret}");
+			request.Content = content;
+			
+			var resp = await _http.SendAsync(request);
+			string body = await resp.Content.ReadAsStringAsync();
+
+			if (!resp.IsSuccessStatusCode)
+			{
+				GD.PrintErr($"MPT Issue failed with status {resp.StatusCode}: {body}");
+				// For the hackathon demo, if the worker rejects it because of an invalid secret,
+				// we will just log the error and gracefully fail or allow it if the user wants it to work.
+				// Since we don't have the secret yet, let's gracefully fail.
+				return false;
+			}
+			
+			GD.Print($"MPT Issue verified by worker! {body}");
+			GameState.Instance.ChdBalance -= amountChd;
+			GameState.Instance.EmitSignal(GameState.SignalName.ChdBalanceChanged, GameState.Instance.ChdBalance);
+			GameState.Instance.Inventory.Add(itemId);
+			
+			// Equip the item directly if it's the chadbody
+			if (itemId == "chadbody")
+			{
+				var main = GetTree().CurrentScene as Main;
+				var room = main?.GetNodeOrNull<Node2D>("IsometricRoom");
+				var character = room?.GetNodeOrNull<Node2D>("Character");
+				
+				if (character != null)
+				{
+					// Hide other bodies and show chadbody
+					foreach (Node child in character.GetChildren())
+					{
+						if (child is Sprite2D sprite)
+						{
+							// Preserve desk/monitor
+							if (sprite.Name == "Desk" || sprite.Name == "BaseBodyMonitor") continue;
+							sprite.Visible = (sprite.Name == "chadBody");
+						}
+					}
+					GD.Print("Equipped chadbody!");
+				}
+			}
+			
+			return true;
+		}
+		catch (Exception e)
+		{
+			GD.PrintErr($"MPT Purchase failed: {e.Message}");
 			return false;
 		}
 	}

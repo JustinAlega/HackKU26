@@ -1,16 +1,26 @@
-# HackKU26 save API (`backend/`)
+---
 
-This folder is a small **FastAPI** service that stores cloud saves: three slots per anonymous **player id**, backed by **SQLite**. The Godot client talks to it over HTTPS when **`HACKKU_SAVE_API`** is set; otherwise saves stay local under `user://`.
+## 🟢 Node.js Backend (Primary)
+The Node.js server (`index.js`) is the main engine for the hybrid economy. It handles:
+- **XRPL Transaction Verification**: Verifies CHD payments and MPT issuances.
+- **Conversion Rates**: Dynamic CHD/USD rates.
+- **MongoDB Integration**: Stores player history and economy logs.
 
-**Local development:** from this directory, with a venv and dependencies installed:
-
+### Running the Node.js Server:
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 8000
+cd backend
+npm install
+npm start
 ```
 
-Optional environment variables: **`SAVE_DB_PATH`** (default `saves.db`), **`SAVE_API_KEY`** (if set, requires **`X-API-Key`** on `/api/...` routes). See `main.py` for details.
+### Key Scripts:
+- `index.js`: Main Express server.
+- `issue_mpt.js`: Utility to create a new MPToken Issuance on the ledger.
 
 ---
+
+## 🟡 Python FastAPI (Legacy Save API)
+The original save API remains for legacy support of SQLite-based anonymous cloud saves.
 
 ## Why DigitalOcean + Cloudflare Tunnel
 
