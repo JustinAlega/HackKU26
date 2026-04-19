@@ -1,0 +1,4 @@
+# Copy to ".dev.vars" for `npm run dev` (never commit .dev.vars).
+#
+# XRPL_SEED=sXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+# WEBHOOK_SECRET=your-long-random-string
