@@ -1,10 +1,11 @@
-# Game project lives in HackKU26/ — ignore build/cache there
-HackKU26/.godot/
-HackKU26/android/
+# Godot
+.godot/
+/android/
 
-HackKU26/backend/.venv/
-HackKU26/backend/__pycache__/
-HackKU26/backend/*.db
+# Python / save API
+backend/.venv/
+backend/__pycache__/
+backend/*.db
 
-# Local scratch on your machine only (not committed, not the game)
+# Local scratch (not part of the game)
 trash/
