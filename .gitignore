@@ -1,11 +1,10 @@
-# Godot 4+ specific ignores
-.godot/
-/android/
+# Game project lives in HackKU26/ — ignore build/cache there
+HackKU26/.godot/
+HackKU26/android/
 
-# Python / save API
-backend/.venv/
-backend/__pycache__/
-backend/*.db
+HackKU26/backend/.venv/
+HackKU26/backend/__pycache__/
+HackKU26/backend/*.db
 
-# Local junk — do not commit
+# Local scratch on your machine only (not committed, not the game)
 trash/
