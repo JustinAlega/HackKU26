@@ -34,8 +34,18 @@ public partial class GameState : Node
     [Signal] public delegate void HomeLevelChangedEventHandler(int newLevel);
     // ────────────────────────────────────────────────────────────────────────
     
-    public string IssuerAddress { get; set; } = "rPYStZ2X8kixHAXeCoaf9QkS5xXT8ExfV1";
-    public string TokenCode { get; set; } = "CHD";
+    // IssuerAddress and TokenCode now live in XrplNetworkConfig.
+    // These accessors remain for backward compatibility with save data.
+    public string IssuerAddress
+    {
+        get => XrplNetworkConfig.IssuerAddress;
+        set => XrplNetworkConfig.IssuerAddress = value;
+    }
+    public string TokenCode
+    {
+        get => XrplNetworkConfig.TokenCode;
+        set => XrplNetworkConfig.TokenCode = value;
+    }
     
     public System.Collections.Generic.List<string> Certifications { get; set; } = new System.Collections.Generic.List<string>();
 
@@ -168,8 +178,10 @@ public partial class GameState : Node
     }
 
     /// <summary>
-    /// Fire-and-forget wrapper: requests CHD issuance from the backend/XRPL.
-    /// The backend validates the event and submits a Payment from Issuer -> Player on-chain.
+    /// Fire-and-forget: requests CHD issuance from the backend/XRPL.
+    /// The backend validates the event, signs a Payment from Issuer → Player,
+    /// waits for validated ledger confirmation, then returns the tx receipt.
+    /// CHD is ONLY credited after the backend confirms validated settlement.
     /// </summary>
     private async void IssueChdRewardAsync(float amount)
     {
@@ -180,16 +192,18 @@ public partial class GameState : Node
             return;
         }
 
-        bool success = await XRPLManager.Instance.Backend_RequestChdReward(amount, "shift_complete");
-        if (success)
+        var receipt = await XRPLManager.Instance.Backend_RequestChdReward(amount, "shift_complete");
+        if (receipt != null && receipt.IsConfirmed)
         {
-            // Backend_RequestChdReward already updates ChdBalance internally.
+            // Backend_RequestChdReward already called AddChd after validation.
             // Emit signal so HUD refreshes.
             EmitSignal(SignalName.ChdBalanceChanged, ChdBalance);
+            GD.Print($"CHD reward confirmed: {receipt.ExplorerUrl}");
         }
         else
         {
-            GD.PrintErr("CHD reward issuance failed.");
+            string reason = receipt?.FailureReason ?? "unknown";
+            GD.PrintErr($"CHD reward issuance failed: {reason}");
         }
     }
 

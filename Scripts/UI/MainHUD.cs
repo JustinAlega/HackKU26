@@ -96,6 +96,7 @@ public partial class MainHUD : CanvasLayer
         if (GameState.Instance != null)
         {
             GameState.Instance.CashChanged -= UpdateCash;
+            GameState.Instance.ChdBalanceChanged -= UpdateChd;
             GameState.Instance.TimeChanged -= UpdateTime;
             GameState.Instance.BurnoutChanged -= UpdateBurnout;
         }
